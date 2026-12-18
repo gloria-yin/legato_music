@@ -1,3 +1,4 @@
+import { addressNotes, engraveNames, savedNames, bindNames } from './solfege.js'
 import { pauseFlow, flowButton, stageGo, stageProgress } from './pagination.js'
 import { landscapeSpread, scorePageSize } from './display.js'
 import { measureSpans } from './rests.js'
@@ -89,7 +90,10 @@ async function stageDraw(at) {
     const v = s.kit
     const half = o.mode === 'half'
     let [w, h] = scorePageSize()
-    if (!half) {
+    if (s.edit) {
+      w = 1100
+      h = 1680
+    } else if (!half) {
       w = Math.max(1100, Math.min(2250, Math.round(pageWidth * 2.05)))
       h = fit
         ? Math.max(900, Math.min(3200, Math.floor((w * (r.clientHeight - 12)) / pageWidth)))
@@ -97,6 +101,8 @@ async function stageDraw(at) {
     }
     v.setOptions({
       transpose: transposeOption(),
+      lyricTopMinMargin: 2,
+      lyricWordSpace: 1.2,
       svgViewBox: true,
       header: 'none',
       footer: 'none',
@@ -106,8 +112,14 @@ async function stageDraw(at) {
       breaks: 'auto',
       mnumInterval: o.nums ? 1 : 0,
     })
-    if (!v.loadData(printXml(state.part, o.marks, o.color)))
-      throw Error('演奏谱面排版失败')
+    const mode = state.current.solfege?.mode
+    const sing = s.edit || mode === 'bass' || mode === 'manual'
+    const xml = printXml(state.part, o.marks, o.color, sing ? addressNotes : undefined)
+    if (!v.loadData(xml)) throw Error('演奏谱面排版失败')
+    if (sing) {
+      s.edit?.pairs.clear()
+      engraveNames(v, mode, s.edit?.keys || savedNames(state.current), !!s.edit)
+    }
     if (v.getPageCount() === 1) {
       s.spread = false
       r.classList.remove('spread')
@@ -118,6 +130,7 @@ async function stageDraw(at) {
     for (let j = 1; j <= v.getPageCount(); j++) {
       const f = add(),
         svg = safeSVG(v.renderToSVG(j))
+      if (sing) bindNames(svg, s.edit)
       if (half) svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
       for (const n of all('.note', svg))
         if (altered.has(n.id)) n.classList.add('altered')

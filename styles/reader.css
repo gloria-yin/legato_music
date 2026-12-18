@@ -49,17 +49,16 @@ canvas {
 .measure {
   cursor: pointer;
 }
-.measure:hover > g:first-child rect {
-  fill: #a2906020;
+#paper .measureHit {
+  stroke: none !important;
+  stroke-width: 0;
+  outline: none;
 }
-.measure.marked > g:first-child rect {
-  fill: #e9b13226;
+@media (hover: hover) {
+  #paper .measure:hover .measureHit { fill: #a290600d; }
 }
-.measure.active > g:first-child rect {
-  fill: #6495cd36;
-  stroke: #517aae;
-  stroke-width: 9px;
-}
+#paper .measure.marked .measureHit { fill: #e9b13218; }
+#paper .measure.active .measureHit { fill: #4a94d223; }
 .acc .altered,
 .acc .altered * {
   color: var(--accent) !important;
@@ -206,9 +205,6 @@ dialog .stack > button {
 .art {
   background-repeat: no-repeat;
 }
-.measure > g:first-child rect {
-  stroke: none;
-}
 .measure .mNum {
   display: none;
 }
@@ -299,7 +295,6 @@ dialog .stack > button {
 }
 
 #paper.continuous:not(.spread) > div + div {
-  border-top: 1px solid var(--border);
   margin-top: 12px;
   padding-top: 12px;
 }
@@ -309,7 +304,7 @@ dialog .stack > button {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 2%;
   align-items: start;
-  background: linear-gradient(to right, var(--paper) 49.9%, var(--border) 50%, var(--paper) 50.1%);
+  background: var(--paper);
 }
 #paper.spread > div {
   width: 100%;
