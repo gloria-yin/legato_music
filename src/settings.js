@@ -22,7 +22,7 @@ function settings(onReadingChange) {
         '</select>',
       ) +
       [
-        ['spread', '横屏双页（翻页时）'],
+        ['spread', '横屏双页（翻页和连续下滑）'],
         ['resume', '记住上次练习位置'],
         ['follow', '播放时跟随乐谱'],
         ['instant', '点击小节立即播放'],

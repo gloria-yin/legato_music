@@ -1,4 +1,4 @@
-const VERSION = '2.5.0'
+const VERSION = '2.5.1'
 const sw = navigator.serviceWorker
 let reg,
   installPrompt,

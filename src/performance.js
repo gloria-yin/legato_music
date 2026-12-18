@@ -149,7 +149,8 @@ function stageLocation() {
     (s.roll.scrollTop - f.offsetTop) / Math.max(1, f.offsetHeight),
   )
   const top = s.roll.getBoundingClientRect().top
-  const visible = all('[data-num]', f).filter((m) => {
+  const frames = s.frames.slice(s.index, s.index + (s.spread ? 2 : 1))
+  const visible = frames.flatMap((frame) => all('[data-num]', frame)).filter((m) => {
     const box = m.getBoundingClientRect()
     const cutoff = s.half ? s.roll.clientHeight * s.o.split / 100 : 0
     return box.bottom > top + cutoff + 10 && box.top < top + s.roll.clientHeight - 10
@@ -230,9 +231,9 @@ function stageSettings() {
     const mode = $('input[name=method]:checked').value
     $('#timing').hidden = mode !== 'flow'
     $('#halfSettings').hidden = mode !== 'half'
-    $('#spreadSettings').hidden = mode !== 'sheet'
+    $('#spreadSettings').hidden = mode === 'half'
     $('#stageHint').textContent = {
-      flow: '顶栏可随时调速，触碰谱面暂停滚动。',
+      flow: '横屏双页时左右两页一起滚动。顶栏可调速，触碰谱面暂停滚动。',
       sheet: '轻点左右半屏或用方向键翻页。宽屏双页时每次翻两页。',
       half: '轻点右侧，先换上半页，再换下半页。轻点左侧可退回上一步。',
     }[mode]

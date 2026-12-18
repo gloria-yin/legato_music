@@ -11,7 +11,7 @@ async function stageDraw(at) {
     r = s.roll,
     seq = ++s.seq,
     fit = o.mode !== 'flow'
-  s.spread = o.mode === 'sheet' && landscapeSpread() && (!isPDF() || state.pages > 1)
+  s.spread = o.mode !== 'half' && landscapeSpread() && (!isPDF() || state.pages > 1)
   s.half = false
   r.classList.toggle('spread', s.spread)
   r.style.setProperty('--split', o.split + '%')

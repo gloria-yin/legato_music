@@ -298,7 +298,7 @@ dialog .stack > button {
   }
 }
 
-#paper.continuous > div + div {
+#paper.continuous:not(.spread) > div + div {
   border-top: 1px solid var(--border);
   margin-top: 12px;
   padding-top: 12px;
@@ -307,11 +307,12 @@ dialog .stack > button {
 #paper.spread {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2%;
+  gap: 12px 2%;
   align-items: start;
   background: linear-gradient(to right, var(--paper) 49.9%, var(--border) 50%, var(--paper) 50.1%);
 }
 #paper.spread > div {
+  width: 100%;
   min-width: 0;
   overflow-wrap: anywhere;
 }
