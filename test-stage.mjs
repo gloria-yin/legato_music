@@ -47,3 +47,38 @@ assert.equal(new Set(chordLabels.map(l=>$('text',l).getAttribute('y'))).size,3)
 assert(v.renderToSVG(1).includes('Word'))
 assert.equal(check(chord,'manual',new Set(['lgp3n1']),null,'',3)[0].textContent.trim(),'mi')
 console.log('PASS: stage solfege')
+
+Object.assign(globalThis,{location:window.location,innerWidth:1024,innerHeight:720,cancelAnimationFrame(){}})
+const {state}=await import('./src/state.js')
+const {enterStage,stageSettings,stageAction}=await import('./src/performance.js')
+const {stageDraw}=await import('./src/performance-layout.js')
+let persisted
+state.db={transaction(){let t={objectStore:()=>({put(record){persisted=structuredClone(record)}})};queueMicrotask(()=>t.oncomplete());return t}}
+state.current={id:'test',title:'Example',kind:'MusicXML',names:['Piano'],xml:chord}
+state.cfg.stage={mode:'sheet',awake:false,nums:false}
+state.bars=[{id:'0'}];state.vm=await init();state.kit=new VerovioToolkit(state.vm)
+$('main').innerHTML='<div class="reader"></div>'
+$('dialog').showModal=function(){this.open=true}
+$('dialog').close=function(){this.open=false}
+enterStage()
+stageSettings()
+$('#nameMode').value='manual';$('#nameMode').onchange()
+assert.equal($('[data-a=applyStage]').textContent,'开始标注')
+stageAction('applyStage')
+assert.equal(state.stage.edit.pairs.size,3)
+const pick=key=>{document.elementFromPoint=()=>state.stage.edit.pairs.get(key).note;toggleName(state.stage.edit,{})}
+pick('lgp0n1');await stageAction('saveNames')
+assert.equal(persisted.solfege.mode,'manual');assert.equal(state.stage.o.mode,'sheet')
+assert.equal($('#roll .singName').textContent.trim(),'mi')
+stageSettings();assert.equal($('[data-a=applyStage]').textContent,'使用已保存的标注')
+stageAction('editNames');pick('lgp0n1');pick('lgp0n2');await stageAction('cancelNames')
+assert.deepEqual(persisted.solfege.keys,['lgp0n1'])
+stageSettings();stageAction('editNames');pick('lgp0n2');await stageAction('saveNames')
+assert.deepEqual(persisted.solfege.keys,['lgp0n1','lgp0n2'])
+for(const mode of ['off','bass','manual']){
+ stageSettings();$('#nameMode').value=mode;stageAction('applyStage')
+ assert.equal(all('#roll .singName').length,{off:0,bass:3,manual:2}[mode])
+}
+assert.equal(state.current.xml,chord)
+console.log('PASS: settings, edit, save, reload, cancel, switch modes')
+state.stage.stopTimer();clearTimeout(state.toastId)
