@@ -1,3 +1,4 @@
+import { nameSettings, savedNames, toggleName } from './solfege.js'
 import { watchScreen } from './display.js'
 import { practiceTimer } from './practice.js'
 import { stop, seek } from './playback.js'
@@ -49,6 +50,10 @@ function enterStage() {
     </div>
     ${B('options', 'settings-2', '设置', '', '演奏设置')}
     <div class="stageProgress"></div>
+  </div><div class="nameBar">
+    ${B('cancelNames', '', '取消')}
+    <div class="grow">手动唱名 · <strong id="nameCount"></strong><small>点音符添加或取消，上下滑动看谱</small></div>
+    ${B('saveNames', '', '保存', 'primary')}
   </div><div id="roll"></div>`
   main.append(el)
   $('.reader').hidden = true
@@ -103,6 +108,10 @@ function enterStage() {
     pointer = null
     if (!start || start.id !== e.pointerId) return
     let dx = e.clientX - start.x, dy = e.clientY - start.y
+    if (s.edit) {
+      if (Math.hypot(dx, dy) <= 10) toggleName(s.edit, e)
+      return
+    }
     if (Math.abs(dx) > 65 && Math.abs(dy) < 40) {
       stageTurn(dx < 0 ? 1 : -1)
       return
@@ -172,6 +181,7 @@ function stageLocation() {
   }
 }
 function leaveStage() {
+  if (state.stage.edit) return finishNames(false)
   const s = state.stage,
     where = stageLocation()
   pauseFlow()
@@ -202,6 +212,44 @@ function leaveStage() {
     save([state.current])
   }
 }
+function editNames() {
+  const s = state.stage, at = stageLocation()
+  pauseFlow()
+  close()
+  s.edit = { previous: s.o, keys: savedNames(state.current), pairs: new Map() }
+  s.o = { ...s.o, mode: 'flow' }
+  s.el.classList.add('editingNames')
+  $('#nameCount').textContent = s.edit.keys.size
+  stageDraw(at)
+}
+
+async function finishNames(commit) {
+  const s = state.stage, edit = s.edit
+  if (!edit || edit.saving) return
+  if (commit) {
+    if (!edit.keys.size && !Array.isArray(state.current.solfege?.keys)) {
+      toast('请先点选需要显示唱名的音符')
+      return
+    }
+    edit.saving = true
+    const record = state.current, previous = record.solfege
+    record.solfege = { mode: 'manual', keys: [...edit.keys] }
+    try {
+      await save([record])
+    } catch {
+      record.solfege = previous
+      edit.saving = false
+      toast('保存失败，请检查存储空间后重试')
+      return
+    }
+  }
+  const at = stageLocation()
+  s.o = edit.previous
+  s.edit = null
+  s.el.classList.remove('editingNames')
+  stageDraw(at)
+  if (commit) toast('手动唱名已保存')
+}
 function stageSettings() {
   pauseFlow()
   const o = state.stage.o
@@ -225,8 +273,23 @@ function stageSettings() {
   <div id="timing"><div class="row">滚动速度${gap}<strong id="speedText">每屏 ${o.seconds} 秒</strong></div><input style="width:100%" id="seconds" dir="rtl" aria-label="每屏滚动秒数" type="range" min="4" max="120" value="${o.seconds}"><div class="row muted">慢${gap}快</div></div>
   ${toggle('marks', isPDF() ? '显示页备注' : '显示文字标注')}
   ${isPDF() ? '<p class="muted">PDF 保留原始谱面，无法单独改变音符颜色。</p>' : toggle('nums', '显示小节号') + toggle('acc', '升降音符着色') + row('标注与音符颜色' + gap + '<input type="color" id="st-color" value="' + o.color + '">')}
+  ${isPDF() ? '' : nameSettings(state.current)}
   <p id="stageHint" class="muted"></p>${B('applyStage', 'check', '保存设置', 'primary')}`,
   )
+  if ($('#nameMode')) {
+    const updateNames = () => {
+      const manual = $('#nameMode').value === 'manual'
+      const saved = Array.isArray(state.current.solfege?.keys)
+      $('#nameTools').hidden = !manual || !saved
+      const button = $('[data-a="applyStage"]')
+      const caption = !manual ? '保存设置' : saved ? '使用已保存的标注' : '开始标注'
+      button.textContent = caption
+      button.title = caption
+      button.setAttribute('aria-label', caption)
+    }
+    $('#nameMode').onchange = updateNames
+    updateNames()
+  }
   function hint() {
     const mode = $('input[name=method]:checked').value
     $('#timing').hidden = mode !== 'flow'
@@ -255,6 +318,10 @@ function stageAction(a) {
     case 'options':
       stageSettings()
       break
+    case 'cancelNames':
+    case 'saveNames':
+      return finishNames(a === 'saveNames')
+    case 'editNames':
     case 'applyStage': {
       const at = stageLocation()
       o.mode = $('input[name=method]:checked').value
@@ -274,6 +341,18 @@ function stageAction(a) {
         ...o,
       }
       prefs()
+      const selected = $('#nameMode')?.value
+      if (a === 'editNames' || (selected === 'manual' && !Array.isArray(state.current.solfege?.keys)))
+        return editNames()
+      if (selected && selected !== (state.current.solfege?.mode || 'off')) {
+        const record = state.current, before = record.solfege
+        record.solfege = { ...before, mode: selected }
+        save([record]).catch(() => {
+          record.solfege = before
+          if (state.stage === s) stageDraw(at)
+          toast('唱名设置未保存，请检查存储空间')
+        })
+      }
       close()
       stageDraw(at)
       toast('已保存演奏设置')

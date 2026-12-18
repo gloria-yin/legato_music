@@ -291,3 +291,36 @@
   min-width: 0;
   font-size: 13px;
 }
+
+#stage .singName, #stage .singName * {
+  fill: #096ba6 !important;
+  stroke: none !important;
+  font-family: system-ui, sans-serif;
+  font-weight: 650;
+}
+#stage .singName tspan[font-size] {
+  font-size: 320px !important;
+}
+body[data-theme="夜读"] #stage .singName,
+body[data-theme="夜读"] #stage .singName * {
+  fill: #82d6ff !important;
+}
+#stage.editingNames .stageHead, #stage:not(.editingNames) .nameBar {
+  display: none;
+}
+.nameBar {
+  display: flex;
+  align-items: center;
+  padding: max(4px, env(safe-area-inset-top)) 8px 4px;
+  gap: 8px;
+  background: var(--card);
+  font-size: 14px;
+}
+.nameBar button { padding: 7px 10px; }
+.nameBar .grow { text-align: center; }
+.nameBar small { display: block; color: var(--mut); }
+.editingNames [data-sing] { cursor: pointer; }
+#stage .selectedTone .notehead { filter: drop-shadow(0 0 38px #299bff); }
+#stage .selectedTone .notehead use { fill: #248dd4 !important; }
+#nameTools button { color: var(--red); background: var(--soft); width: 100%; }
+#nameTools[hidden] { display: none; }

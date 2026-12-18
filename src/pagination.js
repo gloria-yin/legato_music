@@ -19,6 +19,7 @@ function stageKey(e) {
     e.preventDefault()
   else return
   if (e.code === 'Escape') return leaveStage()
+  if (state.stage.edit && e.code === 'Space') return
   if (e.code === 'Space' && state.stage.o.mode === 'flow') {
     if (!e.repeat) stageAction('auto')
     return

@@ -47,8 +47,9 @@ function alteredIDs(v) {
       .map((n) => n.getAttribute('xml:id')),
   )
 }
-function printXml(i, include = state.withText, ink = state.printColor) {
+function printXml(i, include = state.withText, ink = state.printColor, prepare) {
   let d = parse(subset(i))
+  prepare?.(d, i)
   if (include)
     all('measure', $('part', d)).forEach((m, j) => {
       let text = state.current.marks?.[j + 1]

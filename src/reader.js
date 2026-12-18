@@ -416,7 +416,7 @@ async function drawPage(p, number) {
     if (b < 0) continue
     let box = boxes[index],
       g = document.createElementNS(svg.namespaceURI, 'g')
-    g.innerHTML = `<rect stroke="none" x="${box.x}" y="${box.y - 60}" width="${box.width}" height="${box.height + 120}" fill="transparent"/>`
+    g.innerHTML = `<rect class="measureHit" pointer-events="all" stroke="none" x="${box.x}" y="${box.y - 60}" width="${box.width}" height="${box.height + 120}" fill="none"/>`
     m.prepend(g)
     let mark = state.current.marks?.[b + 1]
     if (state.cfg.nums || mark) {

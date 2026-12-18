@@ -10,8 +10,40 @@ const {parse,serial,all,$}=await import('./src/ui.js')
 const source=example(0).replace('<note>', '<note id="alpha">')
 v.setOptions({transpose:'2',svgViewBox:true,header:'none',footer:'none',breaks:'auto'})
 assert(v.loadData(source))
-let d=parse(v.getMEI());console.log(serial($('staffGrp',d)).slice(0,850),serial($('note',d)))
-let n=$('note',d)
-for(let i=1;i<=2;i++){let a=d.createElementNS(n.namespaceURI,'verse');a.setAttribute('n',String(i));a.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:id','lglabel'+i);let b=d.createElementNS(n.namespaceURI,'syl');b.textContent=i===1?'do':'mi';a.append(b);n.append(a)}
-v.setOptions({transpose:''});assert(v.loadData(serial(d)))
-const svg=parse(v.renderToSVG(1));console.log(serial($('.note',svg)).slice(-1200),serial($('.verse',svg)),serial($('note',parse(v.getMEI()))))
+
+const {addressNotes,engraveNames,bindNames,toggleName}=await import('./src/solfege.js')
+const {safeSVG}=await import('./src/notation.js')
+const check=(src,mode,selection,edit,transpose='',part=-1)=>{
+ let doc=parse(src);addressNotes(doc,part)
+ v.setOptions({transpose,pageWidth:1150,pageHeight:1850})
+ assert(v.loadData(serial(doc)))
+ let initial=all('note[pname]',parse(v.getMEI())).length
+ engraveNames(v,mode,selection,!!edit)
+ const svgs=[]
+ for(let i=1;i<=v.getPageCount();i++){
+   let svg=safeSVG(v.renderToSVG(i));bindNames(svg,edit);svgs.push(svg)
+ }
+ const labels=svgs.flatMap(svg=>all('.singName',svg))
+ console.log(mode,initial,labels.length,labels.slice(0,5).map(n=>[n.id,n.textContent.trim()]))
+ assert.equal(all('note[pname]',parse(v.getMEI())).length,initial)
+ if(edit)assert.equal(edit.pairs.size,initial)
+ return labels
+}
+const edit={keys:new Set(),pairs:new Map()}
+let labels=check(source,'manual',new Set(),edit)
+let key=labels[0].id.slice(5)
+let count=document.createElement('div');count.id='nameCount';document.body.append(count)
+document.elementFromPoint=()=>edit.pairs.get(key).note
+toggleName(edit,{});assert(edit.keys.has(key));assert.equal(count.textContent,'1')
+toggleName(edit,{});assert(!edit.keys.size)
+toggleName(edit,{})
+let selected=check(source,'manual',edit.keys,null,'2')
+assert.equal(selected.length,1);assert.equal(selected[0].textContent.trim(),'♭si')
+assert(check(source,'bass',new Set(),null).length>0)
+let chord=`<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>F</sign><line>4</line></clef></attributes>`+['C','E','G'].map((p,i)=>'<note>'+(i?'<chord/>':'')+'<pitch><step>'+p+'</step><octave>3</octave></pitch><duration>4</duration><type>whole</type>'+(!i?'<lyric number="1"><text>Word</text></lyric>':'')+'</note>').join('')+'</measure></part></score-partwise>'
+const chordLabels=check(chord,'bass',new Set(),null)
+assert.equal(chordLabels.length,3)
+assert.equal(new Set(chordLabels.map(l=>$('text',l).getAttribute('y'))).size,3)
+assert(v.renderToSVG(1).includes('Word'))
+assert.equal(check(chord,'manual',new Set(['lgp3n1']),null,'',3)[0].textContent.trim(),'mi')
+console.log('PASS: stage solfege')
