@@ -1,5 +1,5 @@
 import { pauseFlow, flowButton, stageGo, stageProgress } from './pagination.js'
-import { landscapeSpread } from './display.js'
+import { landscapeSpread, scorePageSize } from './display.js'
 import { measureSpans } from './rests.js'
 import { state } from './state.js'
 import { $, isPDF, all, parse } from './ui.js'
@@ -11,7 +11,7 @@ async function stageDraw(at) {
     r = s.roll,
     seq = ++s.seq,
     fit = o.mode !== 'flow'
-  s.spread = o.mode !== 'half' && landscapeSpread() && (!isPDF() || state.pages > 1)
+  s.spread = o.mode === 'sheet' && landscapeSpread() && (!isPDF() || state.pages > 1)
   s.half = false
   r.classList.toggle('spread', s.spread)
   r.style.setProperty('--split', o.split + '%')
@@ -86,17 +86,15 @@ async function stageDraw(at) {
     s.frames.forEach((f) => s.observer.observe(f))
   } else {
     s.kit ??= new state.kit.constructor(state.vm)
-    const v = s.kit,
+    const v = s.kit
+    const half = o.mode === 'half'
+    let [w, h] = scorePageSize()
+    if (!half) {
       w = Math.max(1100, Math.min(2250, Math.round(pageWidth * 2.05)))
-    const h = fit
-      ? Math.max(
-          900,
-          Math.min(
-            3200,
-            Math.floor((w * (r.clientHeight - 12)) / pageWidth),
-          ),
-        )
-      : Math.round(w * 1.35)
+      h = fit
+        ? Math.max(900, Math.min(3200, Math.floor((w * (r.clientHeight - 12)) / pageWidth)))
+        : Math.round(w * 1.35)
+    }
     v.setOptions({
       transpose: transposeOption(),
       svgViewBox: true,
@@ -104,7 +102,7 @@ async function stageDraw(at) {
       footer: 'none',
       pageWidth: w,
       pageHeight: h,
-      adjustPageHeight: true,
+      adjustPageHeight: !half,
       breaks: 'auto',
       mnumInterval: o.nums ? 1 : 0,
     })
@@ -120,6 +118,7 @@ async function stageDraw(at) {
     for (let j = 1; j <= v.getPageCount(); j++) {
       const f = add(),
         svg = safeSVG(v.renderToSVG(j))
+      if (half) svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
       for (const n of all('.note', svg))
         if (altered.has(n.id)) n.classList.add('altered')
       for (const m of all('.measure', svg)) {

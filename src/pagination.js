@@ -68,7 +68,6 @@ function stageProgress() {
     const end = r.scrollTop >= max - 1
     s.index = end && max > 1 ? total - 1 : Math.max(0,
       s.frames.findLastIndex((f) => f.offsetTop <= r.scrollTop + r.clientHeight * 0.23))
-    if (s.spread) s.index -= s.index % 2
     progress = max > 1 ? r.scrollTop / max : 1
     if (end && s.raf) pauseFlow()
   } else {

@@ -12,7 +12,7 @@ import {
   clock,
   toast,
 } from './ui.js'
-import { landscapeSpread } from './display.js'
+import { landscapeSpread, scorePageSize } from './display.js'
 import { state } from './state.js'
 import { stop, start, seek } from './playback.js'
 import { save } from './database.js'
@@ -40,7 +40,7 @@ function loadEngine() {
   return enginePromise
 }
 function spreadView() {
-  return state.pages > 1 && landscapeSpread()
+  return !state.cfg.continuous && state.pages > 1 && landscapeSpread()
 }
 function spreadStart(page) {
   return page - (page - 1) % 2
@@ -109,7 +109,7 @@ async function openScore(r) {
   save([r])
   layout()
   let bar = state.cfg.resume ? (r.bar || 1) - 1 : 0
-  let width = innerWidth < 600 ? 1150 : 2020
+  const [width, height] = scorePageSize()
   if (lastScore?.record === r && lastScore.width === width) {
     state.bars = lastScore.bars
     state.pages = lastScore.pages
@@ -175,7 +175,7 @@ function loadScore(b) {
     header: 'none',
     footer: 'none',
     pageWidth: width,
-    pageHeight: width === 1150 ? 1850 : 2670,
+    pageHeight: height,
     adjustPageHeight: true,
     breaks: 'auto',
     scale: 40,
@@ -288,7 +288,7 @@ function render(refresh = false) {
 
   $('#zoom').textContent = Math.round(state.zoom * 100) + '%'
   $('#page').textContent = (first === last ? first : first + '–' + last) + ' / ' + state.pages
-  if (spread && !state.cfg.continuous && !refresh && p.dataset.first === String(first) &&
+  if (spread && !refresh && p.dataset.first === String(first) &&
       p.children.length === last - first + 1) return
   p.dataset.first = spread ? String(first) : ''
   if (!state.pages) return
@@ -344,12 +344,10 @@ function setupScroll(paper, desk) {
       if (paper.children[mid].offsetTop <= top) low = mid
       else high = mid - 1
     }
-    const spread = paper.classList.contains('spread')
-    const page = spread ? spreadStart(low + 1) : low + 1
-    if (page === (spread ? spreadStart(state.page) : state.page)) return
+    const page = low + 1
+    if (page === state.page) return
     state.page = page
-    const range = spread && page < state.pages ? page + '–' + (page + 1) : page
-    $('#page').textContent = range + ' / ' + state.pages
+    $('#page').textContent = page + ' / ' + state.pages
     if (isPDF()) state.current.page = page
     else if (!state.playing) {
       let index = state.bars.findIndex((bar) => bar.page === page)

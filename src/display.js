@@ -1,6 +1,11 @@
 import { state } from './state.js'
 import { toast } from './ui.js'
 
+// Use the reader's full sheet for both halves, regardless of the viewport height.
+export function scorePageSize() {
+  return innerWidth < 600 ? [1150, 1850] : [2020, 2670]
+}
+
 function landscapeSpread() {
   return state.cfg.spread !== false && innerWidth >= 720 && innerWidth > innerHeight
 }

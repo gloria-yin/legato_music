@@ -231,11 +231,11 @@ function stageSettings() {
     const mode = $('input[name=method]:checked').value
     $('#timing').hidden = mode !== 'flow'
     $('#halfSettings').hidden = mode !== 'half'
-    $('#spreadSettings').hidden = mode === 'half'
+    $('#spreadSettings').hidden = mode !== 'sheet'
     $('#stageHint').textContent = {
-      flow: '横屏双页时左右两页一起滚动。顶栏可调速，触碰谱面暂停滚动。',
+      flow: '单列连续滚动，顶栏可调速，触碰谱面暂停滚动。',
       sheet: '轻点左右半屏或用方向键翻页。宽屏双页时每次翻两页。',
-      half: '轻点右侧，先换上半页，再换下半页。轻点左侧可退回上一步。',
+      half: '整页居中显示。轻点右侧先预览下一页上半部，再点一次显示完整下一页。',
     }[mode]
   }
   $('#splitPoint').oninput = (event) => {
