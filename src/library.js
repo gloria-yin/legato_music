@@ -21,7 +21,7 @@ function art(r) {
     x = k % 2 ? '99.8%' : '0.2%',
     y = k % 4 < 2 ? '0.2%' : '99.8%',
     t = r.en || r.title
-  return `<div class="cover" data-art="${k >> 2}" style="--pos:${x} ${y};--pos2:${x} ${k % 4 < 2 ? '.02%' : '52.92%'};--text:${coverColors[k]}"><div class="art top"></div><div class="art"></div><div class="letter"><small class="cut">${esc(r.author || 'Legato')}</small><b style="font-size:${t.length > 13 ? 8.5 : t.length > 10 ? 10.4 : 12.3}cqw">${esc(t)}</b></div></div>`
+  return `<div class="cover" data-art="${k >> 2}" style="--pos:${x} ${y};--pos2:${x} ${k % 4 < 2 ? '.02%' : '52.92%'};--text:${coverColors[k]}"><div class="art top"></div><div class="art"></div><div class="letter"><small class="cut">${esc(r.author || 'Legato')}</small><b style="font-size:${t.length > 40 ? 5.5 : t.length > 24 ? 7 : t.length > 13 ? 8.5 : t.length > 10 ? 10.4 : 12.3}cqw">${esc(t)}</b></div></div>`
 }
 function home() {
   state.current = null
@@ -69,7 +69,7 @@ function cards() {
     a
       .map(
         (r) =>
-          `<article tabindex="0" data-id="${esc(r.id)}" aria-label="打开 ${esc(r.title)}">${art(r)}<div class="meta"><div class="row"><h3 class="grow cut" title="${esc(r.title)}">${esc(r.title)}</h3>${B('fav', 'heart', '', r.fav ? 'fav' : '', r.fav ? '取消收藏' : '收藏') + B('more', 'ellipsis', '', '', '更多操作')}</div><p class="cut">${esc(r.author || '未知作者')}</p><div class="badges">${r.names.map((n) => '<span class="badge">' + I(n.includes('钢琴') ? 'piano' : n.includes('吉他') ? 'guitar' : 'music-2') + '<span class="cut">' + esc(n) + '</span></span>').join('')}${r.kind === 'PDF' ? '<span class="badge">PDF</span>' : ''}${r.media ? '<span class="badge">' + I('headphones') + '原曲</span>' : ''}${state.tab === 1 ? '<span class="badge">' + (r.kind === 'PDF' ? '第 ' + (r.page || 1) + ' 页' : '第 ' + (r.bar || 1) + ' 小节') + '</span>' : ''}</div></div></article>`,
+          `<article tabindex="0" data-id="${esc(r.id)}" aria-label="打开 ${esc(r.title)}">${art(r)}<div class="meta"><h3>${esc(r.title)}</h3><div class="row"><p class="grow cut">${esc(r.author || '未知作者')}</p>${B('fav', 'heart', '', r.fav ? 'fav' : '', r.fav ? '取消收藏' : '收藏') + B('more', 'ellipsis', '', '', '更多操作')}</div><div class="badges">${r.names.map((n) => '<span class="badge">' + I(n.includes('钢琴') ? 'piano' : n.includes('吉他') ? 'guitar' : 'music-2') + '<span class="cut">' + esc(n) + '</span></span>').join('')}${r.kind === 'PDF' ? '<span class="badge">PDF</span>' : ''}${r.media ? '<span class="badge">' + I('headphones') + '原曲</span>' : ''}${state.tab === 1 ? '<span class="badge">' + (r.kind === 'PDF' ? '第 ' + (r.page || 1) + ' 页' : '第 ' + (r.bar || 1) + ' 小节') + '</span>' : ''}</div></div></article>`,
       )
       .join('') ||
     '<div class="empty">' +

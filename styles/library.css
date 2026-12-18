@@ -222,7 +222,7 @@ article:hover .cover {
 .letter b {
   font-weight: 400;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -231,6 +231,8 @@ article:hover .cover {
   min-width: 0;
 }
 .meta h3 {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
   font-size: 18px;
   font-weight: 600;
 }
@@ -243,6 +245,7 @@ article:hover .cover {
   gap: 0;
 }
 .meta button {
+  flex-shrink: 0;
   color: var(--mut);
   padding: 6px;
 }
@@ -520,12 +523,6 @@ input[type='range'] {
   }
   .badge .i {
     display: none;
-  }
-  .meta .row {
-    flex-wrap: wrap;
-  }
-  .meta .grow {
-    min-width: calc(100% - 52px);
   }
   .list .cover {
     width: 62px;
