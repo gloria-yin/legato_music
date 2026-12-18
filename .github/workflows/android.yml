@@ -1,0 +1,25 @@
+name: Android package
+on:
+  push:
+    branches: [android-build]
+    paths: ['android/**', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          if [ -f android/MainActivity.java ]; then bash android/build.sh; fi
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('android/out/unsigned.apk') != ''
+        with:
+          name: legato-unsigned
+          path: android/out/unsigned.apk
