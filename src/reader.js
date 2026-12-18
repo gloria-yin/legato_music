@@ -109,7 +109,7 @@ async function openScore(r) {
   save([r])
   layout()
   let bar = state.cfg.resume ? (r.bar || 1) - 1 : 0
-  const [width, height] = scorePageSize()
+  const [width] = scorePageSize()
   if (lastScore?.record === r && lastScore.width === width) {
     state.bars = lastScore.bars
     state.pages = lastScore.pages
@@ -168,7 +168,7 @@ function loadScore(b) {
   altered = null
   state.xml = subset(state.part)
   state.doc = parse(state.xml)
-  let width = innerWidth < 600 ? 1150 : 2020
+  const [width, height] = scorePageSize()
   state.kit.setOptions({
     transpose: transposeOption(),
     svgViewBox: true,
