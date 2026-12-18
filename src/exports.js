@@ -26,7 +26,7 @@ function exportMenu() {
         ) +
         B('parts', 'files', '全部分谱 PDF（ZIP）') +
         B('mp3', 'audio-lines', '导出 MP3 · 当前速度与混音') +
-        B('xml', 'file-music', '当前乐谱 MusicXML') +
+        B('xml', 'file-music', state.current.semitones ? '原调 MusicXML' : '当前乐谱 MusicXML') +
         B('mid', 'music', '当前乐谱 MIDI')) +
       B('source', 'download', '下载原始文件') +
       (state.current.media ? B('media', 'headphones', '下载原曲') : ''),

@@ -1,3 +1,4 @@
+import { watchScreen } from './display.js'
 import { practiceTimer } from './practice.js'
 import { stop, seek } from './playback.js'
 import {
@@ -24,7 +25,7 @@ import {
   stageGo,
 } from './pagination.js'
 import { stageDraw } from './performance-layout.js'
-import { turn } from './reader.js'
+import { turn, resizeReader } from './reader.js'
 import { save } from './database.js'
 import { prefs } from './settings.js'
 function enterStage() {
@@ -54,6 +55,8 @@ function enterStage() {
   $('.reader').inert = true
   const o = {
     mode: 'flow',
+    split: 50,
+    awake: true,
     seconds: 24,
     marks: true,
     acc: state.cfg.acc,
@@ -61,6 +64,7 @@ function enterStage() {
     color: state.cfg.color,
     ...state.cfg.stage,
   }
+  o.split = Math.min(75, Math.max(25, Number(o.split) || 50))
   o.seconds = Math.min(120, Math.max(4, Number(o.seconds) || 24))
   if (!/^#[0-9a-f]{6}$/i.test(o.color)) o.color = '#c24836'
   state.stage = {
@@ -75,6 +79,7 @@ function enterStage() {
     observer: null,
   }
   const s = state.stage
+  if (o.awake) s.releaseScreen = watchScreen()
   s.stopTimer = practiceTimer(state.current, $('#practiceTime'))
   s.roll.onscroll = () => state.stage === s && stageProgress()
   $('#flowSpeed').oninput = (event) => {
@@ -146,7 +151,8 @@ function stageLocation() {
   const top = s.roll.getBoundingClientRect().top
   const visible = all('[data-num]', f).filter((m) => {
     const box = m.getBoundingClientRect()
-    return box.bottom > top + 10 && box.top < top + s.roll.clientHeight - 10
+    const cutoff = s.half ? s.roll.clientHeight * s.o.split / 100 : 0
+    return box.bottom > top + cutoff + 10 && box.top < top + s.roll.clientHeight - 10
   })
   const currentNumber = printedBar(state.active)
   const m =
@@ -159,6 +165,7 @@ function stageLocation() {
     visible[0]
   return {
     index: s.index,
+    half: s.half,
     bar: m ? +m.dataset.num : undefined,
     fraction,
   }
@@ -167,6 +174,7 @@ function leaveStage() {
   const s = state.stage,
     where = stageLocation()
   pauseFlow()
+  s.releaseScreen?.()
   s.stopTimer()
   window.removeEventListener('resize', s.resize)
   document.removeEventListener('visibilitychange', s.visibility)
@@ -177,6 +185,7 @@ function leaveStage() {
   state.stage = null
   $('.reader').hidden = false
   $('.reader').inert = false
+  resizeReader()
   if (isPDF()) turn(where.index + 1 - state.page)
   else if (where.bar && state.bars[where.bar - 1]) {
     const id = state.bars.find((bar) => bar.printed === where.bar)?.id ??
@@ -202,22 +211,34 @@ function stageSettings() {
     '<input type="checkbox" id="st-' +
     k +
     '" ' +
-    (o[k] ? 'checked' : '') +
+    ((k === 'spread' ? state.cfg.spread !== false : o[k]) ? 'checked' : '') +
     '></label>'
   modal(
     '演奏设置',
-    `<div class="stageModes"><label><input type="radio" name="method" value="flow" ${o.mode === 'flow' ? 'checked' : ''}>${I('rows-3')}连续滚动</label><label><input type="radio" name="method" value="sheet" ${o.mode === 'sheet' ? 'checked' : ''}>${I('book-open')}整页翻阅</label></div>
+    `<div class="stageModes"><label><input type="radio" name="method" value="flow" ${o.mode === 'flow' ? 'checked' : ''}>${I('rows-3')}连续滚动</label><label><input type="radio" name="method" value="sheet" ${o.mode === 'sheet' ? 'checked' : ''}>${I('book-open')}整页翻阅</label><label><input type="radio" name="method" value="half" ${o.mode === 'half' ? 'checked' : ''}>${I('rows-3')}半页翻谱</label></div>
+  <label id="halfSettings">分隔线位置 <span id="splitValue">${o.split}%</span>
+    <input id="splitPoint" type="range" min="25" max="75" value="${o.split}">
+  </label>
+  <div id="spreadSettings">${toggle('spread', '横屏双页')}</div>
+  ${toggle('awake', '演奏时保持屏幕常亮')}
   <div id="timing"><div class="row">滚动速度${gap}<strong id="speedText">每屏 ${o.seconds} 秒</strong></div><input style="width:100%" id="seconds" dir="rtl" aria-label="每屏滚动秒数" type="range" min="4" max="120" value="${o.seconds}"><div class="row muted">慢${gap}快</div></div>
   ${toggle('marks', isPDF() ? '显示页备注' : '显示文字标注')}
   ${isPDF() ? '<p class="muted">PDF 保留原始谱面，无法单独改变音符颜色。</p>' : toggle('nums', '显示小节号') + toggle('acc', '升降音符着色') + row('标注与音符颜色' + gap + '<input type="color" id="st-color" value="' + o.color + '">')}
   <p id="stageHint" class="muted"></p>${B('applyStage', 'check', '保存设置', 'primary')}`,
   )
   function hint() {
-    const flow = $('input[name=method]:checked').value === 'flow'
-    $('#timing').hidden = !flow
-    $('#stageHint').textContent = flow
-      ? '点左半屏向前翻，点右半屏向后翻。拖动谱面可暂停滚动，顶栏可随时调速。'
-      : '点左半屏回上一页，点右半屏到下一页。也可左右轻扫或使用方向键。'
+    const mode = $('input[name=method]:checked').value
+    $('#timing').hidden = mode !== 'flow'
+    $('#halfSettings').hidden = mode !== 'half'
+    $('#spreadSettings').hidden = mode !== 'sheet'
+    $('#stageHint').textContent = {
+      flow: '顶栏可随时调速，触碰谱面暂停滚动。',
+      sheet: '轻点左右半屏或用方向键翻页。宽屏双页时每次翻两页。',
+      half: '轻点右侧，先换上半页，再换下半页。轻点左侧可退回上一步。',
+    }[mode]
+  }
+  $('#splitPoint').oninput = (event) => {
+    $('#splitValue').textContent = event.target.value + '%'
   }
   all('input[name=method]').forEach((e) => (e.onchange = hint))
   $('#seconds').oninput = (e) =>
@@ -237,6 +258,14 @@ function stageAction(a) {
       const at = stageLocation()
       o.mode = $('input[name=method]:checked').value
       o.seconds = +$('#seconds').value
+      o.split = +$('#splitPoint').value
+      state.cfg.spread = $('#st-spread').checked
+      o.awake = $('#st-awake').checked
+      if (o.awake && !s.releaseScreen) s.releaseScreen = watchScreen()
+      if (!o.awake) {
+        s.releaseScreen?.()
+        s.releaseScreen = null
+      }
       for (const k of ['marks', 'nums', 'acc'])
         if ($('#st-' + k)) o[k] = $('#st-' + k).checked
       if ($('#st-color')) o.color = $('#st-color').value

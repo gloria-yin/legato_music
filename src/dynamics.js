@@ -50,13 +50,13 @@ function directions(part, bars) {
   return marks.sort((a, b) => a.q - b.q)
 }
 
-function shapeNotes(track, part, bars, ppq, original) {
+function shapeNotes(track, part, bars, ppq, original, shift = 0) {
   let marks = directions(part, bars)
   let velocities = new Map()
   if (original) {
     for (let note of original.notes) {
       let step = Math.round(note.ticks * 4 / original.ppq)
-      velocities.set(step + '-' + note.midi, note.velocity)
+      velocities.set(step + '-' + (note.midi + shift), note.velocity)
     }
   }
   let index = 0, bar = 0, level, ramp

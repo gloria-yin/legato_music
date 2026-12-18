@@ -12,10 +12,11 @@ import {
   clock,
   toast,
 } from './ui.js'
+import { landscapeSpread } from './display.js'
 import { state } from './state.js'
 import { stop, start, seek } from './playback.js'
 import { save } from './database.js'
-import { subset, safeSVG, alteredIDs } from './notation.js'
+import { subset, safeSVG, alteredIDs, pitchShift, transposeOption } from './notation.js'
 import { measureSpans, expandRests } from './rests.js'
 import { shapeNotes } from './dynamics.js'
 import { Midi } from '../lib/vendor.js'
@@ -38,8 +39,25 @@ function loadEngine() {
   })
   return enginePromise
 }
+function spreadView() {
+  return !state.cfg.continuous && state.pages > 1 && landscapeSpread()
+}
+function spreadStart(page) {
+  return page - (page - 1) % 2
+}
+function flip(direction) {
+  if (!spreadView()) return turn(direction)
+  const next = spreadStart(state.page) + 2 * direction
+  if (next >= 1 && next <= state.pages) turn(next - state.page)
+}
+function resizeReader() {
+  const paper = $('#paper')
+  if (!paper || state.stage || !state.pages) return
+  if (paper.classList.contains('spread') !== spreadView()) render(true)
+}
 function layout() {
-  main.innerHTML = `<div class="reader"><div class="bar">${B('back', 'arrow-left', '', '', '返回谱架')}<div class="grow cut"><strong>${esc(state.current.title)}</strong><p class="muted cut">${esc(state.current.author)}</p></div><div class="paging">${B('perform', 'book-open', '演奏模式', 'enterStage') + sep + B('prev', 'chevron-left', '', '', '上一页')}<button data-a="jump" id="page"></button>${B('next', 'chevron-right', '', '', '下一页') + sep + B('minus', 'minus', '', '', '缩小')}<button id="zoom" data-a="fit">100%</button>${B('plus', 'plus', '', '', '放大')}</div>${!isPDF() ? '<select id="part" aria-label="切换分谱"><option value="-1">总谱</option>' + state.current.names.map((n, i) => '<option value="' + i + '" ' + (i === state.part ? 'selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' : ''}${B('readsettings', 'settings', '', '', '阅读设置') + B('mark', 'pencil-line', '', '', '标注与升降号') + B('info', 'info', '', '', '乐谱信息') + B('export', 'file-down', '', '', '导出乐谱')}</div><div id="desk"><section id="paper"></section></div><footer>${isPDF() ? '<span>PDF</span>' : `<select id="audioSource" aria-label="播放音源" title="播放音源"><option value="score">自动演奏</option><option value="piano">钢琴</option></select><output id="dynamics" title="演奏力度" aria-label="演奏力度"></output>${state.current.media ? '<video id="alignedMedia" playsinline hidden preload="metadata"></video>' : ''}<div class="row control">${B('rewind', 'skip-back', '', '', '回到开头') + B('play', 'play', '', 'primary', '播放 / 暂停') + B('loop', 'repeat-2', '', '', '循环练习') + B('metro', 'metronome', '', '', '节拍器')}</div><div class="row grow progress"><small id="at">0:00</small><input class="grow" type="range" min="0" max="1000" value="0" id="seek" aria-label="播放位置"><small id="end"></small></div><button id="measure" data-a="go"></button><select id="rate" aria-label="播放速度">${[0.25, 0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2].map((x) => '<option value="' + x + '" ' + (x === state.rate ? 'selected' : '') + '>' + x + '×</option>').join('')}</select>${B('mix', 'sliders-horizontal', '', '', '声部混音')}`}${B('original', 'headphones', state.current.media ? '试听' : '关联原曲', '', state.current.media ? '独立试听原曲' : '关联原曲')}</footer></div>`
+  window.addEventListener('resize', resizeReader)
+  main.innerHTML = `<div class="reader"><div class="bar">${B('back', 'arrow-left', '', '', '返回谱架')}<div class="grow cut"><strong>${esc(state.current.title)}</strong><p class="muted cut">${esc(state.current.author)}</p></div><div class="paging">${B('perform', 'book-open', '演奏模式', 'enterStage') + sep + B('prev', 'chevron-left', '', '', '上一页')}<button data-a="jump" id="page"></button>${B('next', 'chevron-right', '', '', '下一页') + sep + B('minus', 'minus', '', '', '缩小')}<button id="zoom" data-a="fit">100%</button>${B('plus', 'plus', '', '', '放大')}</div>${!isPDF() ? '<select id="part" aria-label="切换分谱"><option value="-1">总谱</option>' + state.current.names.map((n, i) => '<option value="' + i + '" ' + (i === state.part ? 'selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' : ''}${B('readsettings', 'settings', '', '', '阅读设置') + B('mark', 'pencil-line', '', '', '练习标注与移调') + B('info', 'info', '', '', '乐谱信息') + B('export', 'file-down', '', '', '导出乐谱')}</div><div id="desk"><section id="paper"></section></div><footer>${isPDF() ? '<span>PDF</span>' : `<select id="audioSource" aria-label="播放音源" title="播放音源"><option value="score">自动演奏</option><option value="piano">钢琴</option></select><output id="dynamics" title="演奏力度" aria-label="演奏力度"></output>${state.current.media ? '<video id="alignedMedia" playsinline hidden preload="metadata"></video>' : ''}<div class="row control">${B('rewind', 'skip-back', '', '', '回到开头') + B('play', 'play', '', 'primary', '播放 / 暂停') + B('loop', 'repeat-2', '', '', '循环练习') + B('metro', 'metronome', '', '', '节拍器')}</div><div class="row grow progress"><small id="at">0:00</small><input class="grow" type="range" min="0" max="1000" value="0" id="seek" aria-label="播放位置"><small id="end"></small></div><button id="measure" data-a="go"></button><select id="rate" aria-label="播放速度">${[0.25, 0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2].map((x) => '<option value="' + x + '" ' + (x === state.rate ? 'selected' : '') + '>' + x + '×</option>').join('')}</select>${B('mix', 'sliders-horizontal', '', '', '声部混音')}`}${B('original', 'headphones', state.current.media ? '试听' : '关联原曲', '', state.current.media ? '独立试听原曲' : '关联原曲')}</footer></div>`
   if (!isPDF()) {
     setupSource()
     $('#part').onchange = (e) => {
@@ -73,7 +91,7 @@ function layout() {
       Math.abs(dx) > 70 &&
       Math.abs(e.changedTouches[0].clientY - sy) < 50
     )
-      turn(dx < 0 ? 1 : -1)
+      flip(dx < 0 ? 1 : -1)
   }
 }
 async function openScore(r) {
@@ -152,6 +170,7 @@ function loadScore(b) {
   state.doc = parse(state.xml)
   let width = innerWidth < 600 ? 1150 : 2020
   state.kit.setOptions({
+    transpose: transposeOption(),
     svgViewBox: true,
     header: 'none',
     footer: 'none',
@@ -229,7 +248,7 @@ function loadScore(b) {
       .notes.push(...state.score.tracks.slice(idx).flatMap((t) => t.notes))
   state.tracks.forEach((track, i) => {
     let original = state.midiTracks[state.part < 0 ? i : state.part]
-    shapeNotes(track, parts[i], state.bars, state.score.header.ppq, original)
+    shapeNotes(track, parts[i], state.bars, state.score.header.ppq, original, pitchShift())
   })
   state.duration = Math.max(
     state.score.duration,
@@ -245,6 +264,9 @@ function loadScore(b) {
   showScore(b)
 }
 function showScore(b) {
+  const shift = pitchShift()
+  $('.bar strong').textContent = state.current.title +
+    (shift ? ' · ' + (shift > 0 ? '+' : '') + shift + ' 半音' : '')
   state.active = Math.max(0, Math.min(b, state.bars.length - 1))
   state.position = state.bars[state.active].time
   state.page = state.bars[state.active].page || 1
@@ -258,10 +280,17 @@ function render(refresh = false) {
   if (!p) return
   let desk = $('#desk')
   p.style.width = state.zoom * 100 + '%'
-  p.style.maxWidth = state.zoom * 1040 + 'px'
+  const spread = spreadView()
+  const first = spread ? spreadStart(state.page) : state.page
+  const last = spread ? Math.min(first + 1, state.pages) : first
+  p.classList.toggle('spread', spread)
+  p.style.maxWidth = state.zoom * (spread ? 2080 : 1040) + 'px'
 
   $('#zoom').textContent = Math.round(state.zoom * 100) + '%'
-  $('#page').textContent = state.page + ' / ' + state.pages
+  $('#page').textContent = (first === last ? first : first + '–' + last) + ' / ' + state.pages
+  if (spread && !refresh && p.dataset.first === String(first) &&
+      p.children.length === last - first + 1) return
+  p.dataset.first = spread ? String(first) : ''
   if (!state.pages) return
   if (!state.cfg.continuous || refresh || !p.children.length) {
     pageObserver?.disconnect()
@@ -277,9 +306,11 @@ function render(refresh = false) {
     desk.scrollTop = page.offsetTop
   } else {
     desk.scrollTo(0, 0)
-    let page = document.createElement('div')
-    p.append(page)
-    drawPage(page, state.page)
+    for (let number = first; number <= last; number++) {
+      let page = document.createElement('div')
+      p.append(page)
+      drawPage(page, number)
+    }
   }
 }
 function setupScroll(paper, desk) {
@@ -445,10 +476,11 @@ function sync() {
   state.current.bar = state.active + 1
 }
 function back() {
+  window.removeEventListener('resize', resizeReader)
   pageObserver?.disconnect()
   pageObserver = null
   stop()
   releaseMedia()
   home()
 }
-export { loadEngine, layout, openScore, loadScore, render, highlight, turn, sync, back }
+export { loadEngine, layout, openScore, loadScore, render, highlight, turn, flip, resizeReader, sync, back }

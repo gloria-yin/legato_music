@@ -22,6 +22,7 @@ function settings(onReadingChange) {
         '</select>',
       ) +
       [
+        ['spread', '横屏双页（翻页时）'],
         ['resume', '记住上次练习位置'],
         ['follow', '播放时跟随乐谱'],
         ['instant', '点击小节立即播放'],
@@ -33,7 +34,7 @@ function settings(onReadingChange) {
               '<input type="checkbox" id="' +
               k +
               '" ' +
-              (state.cfg[k] ? 'checked' : '') +
+              ((k === 'spread' ? state.cfg.spread !== false : state.cfg[k]) ? 'checked' : '') +
               '>',
           ),
         )
@@ -55,11 +56,12 @@ function settings(onReadingChange) {
     prefs()
     onReadingChange?.()
   }
-  for (let k of ['resume', 'follow', 'instant', 'vol', 'theme'])
+  for (let k of ['spread', 'resume', 'follow', 'instant', 'vol', 'theme'])
     $('#' + k).onchange = (e) => {
       state.cfg[k] =
         e.target.type === 'checkbox' ? e.target.checked : e.target.value
       prefs()
+      if (k === 'spread') onReadingChange?.()
     }
 }
 export { prefs, settings }

@@ -244,3 +244,41 @@
 #stage button {
   touch-action: manipulation;
 }
+
+#roll.spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 100%;
+  column-gap: 2px;
+  background: var(--border);
+}
+#roll.spread .leaf,
+#roll.sheet .upperHalf {
+  background: var(--paper);
+}
+#roll.sheet .upperHalf {
+  transform: translateY(-100%);
+  clip-path: inset(0 0 calc(100% - var(--split)) 0);
+  z-index: 1;
+}
+.upperHalf::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--split) - 2px) 0 auto;
+  height: 2px;
+  background: #3986d1;
+}
+#halfSettings[hidden], #spreadSettings[hidden] {
+  display: none;
+}
+#halfSettings {
+  grid-template-columns: 1fr auto;
+}
+#splitPoint {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.stageModes label {
+  min-width: 0;
+  font-size: 13px;
+}

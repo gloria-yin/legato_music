@@ -1,6 +1,14 @@
 import { groupRests } from './rests.js'
 import { state } from './state.js'
 import { parse, all, serial, $ } from './ui.js'
+function pitchShift() {
+  const value = state.current?.semitones
+  return Number.isInteger(value) && Math.abs(value) <= 12 ? value : 0
+}
+function transposeOption() {
+  const shift = pitchShift()
+  return shift ? String(shift) : ''
+}
 function subset(i) {
   if (i < 0) return state.current.xml
   let d = parse(state.current.xml)
@@ -58,4 +66,4 @@ function printXml(i, include = state.withText, ink = state.printColor) {
     })
   return serial(d)
 }
-export { subset, safeSVG, alteredIDs, printXml }
+export { pitchShift, transposeOption, subset, safeSVG, alteredIDs, printXml }

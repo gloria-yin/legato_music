@@ -1,5 +1,5 @@
 import { state } from './state.js'
-import { printXml, alteredIDs, safeSVG } from './notation.js'
+import { printXml, alteredIDs, safeSVG, transposeOption } from './notation.js'
 import { all, serial, modal, dlg, $, download, close } from './ui.js'
 import { zipSync } from '../lib/vendor.js'
 async function makePDF(i) {
@@ -7,6 +7,7 @@ async function makePDF(i) {
     v = new state.kit.constructor(state.vm)
   try {
     v.setOptions({
+      transpose: transposeOption(),
       pageWidth: 2100,
       pageHeight: 2700,
       header: 'none',

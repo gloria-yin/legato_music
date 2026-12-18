@@ -29,45 +29,56 @@ function stageKey(e) {
   }
   stageTurn(['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.code) ? -1 : 1)
 }
-function stageGo(i, fraction = 0) {
-  const s = state.stage,
-    f = s.frames[i]
-  if (!f) return
-  s.roll.scrollTop =
-    f.offsetTop + (s.o.mode === 'flow' ? f.offsetHeight * fraction : 0)
+function stageGo(i, fraction = 0, half = false) {
+  const s = state.stage
+  if (!s.frames[i]) return
+  if (s.half) {
+    s.frames[s.index + 1].classList.remove('upperHalf')
+  }
+  s.index = s.spread ? i - i % 2 : i
+  s.half = !!half && s.o.mode === 'half' && i + 1 < s.frames.length
+  const frame = s.frames[s.index]
+  if (s.half) {
+    s.frames[i + 1].classList.add('upperHalf')
+  }
+  s.roll.scrollTop = frame.offsetTop +
+    (s.o.mode === 'flow' ? frame.offsetHeight * fraction : 0)
   stageProgress()
 }
 function stageTurn(direction) {
   pauseFlow()
-  const s = state.stage,
-    r = s.roll
-  if (s.o.mode === 'sheet') stageGo(s.index + direction)
-  else {
-    r.scrollTop += direction * r.clientHeight * 0.83
+  const s = state.stage
+  if (s.o.mode === 'half') {
+    const step = s.index * 2 + Number(s.half) + direction
+    if (step >= 0 && step <= (s.frames.length - 1) * 2)
+      stageGo(Math.floor(step / 2), 0, step % 2 === 1)
+  } else if (s.o.mode === 'sheet') {
+    stageGo(s.index + direction * (s.spread ? 2 : 1))
+  } else {
+    s.roll.scrollTop += direction * s.roll.clientHeight * 0.83
     stageProgress()
   }
 }
 function stageProgress() {
-  const s = state.stage,
-    r = s.roll,
-    max = r.scrollHeight - r.clientHeight
-  if (!s.frames.length) return
-  const end = r.scrollTop >= max - 1
-  let i =
-    end && max > 1
-      ? s.frames.length - 1
-      : Math.max(
-          0,
-          s.frames.findLastIndex(
-            (f) => f.offsetTop <= r.scrollTop + r.clientHeight * 0.23,
-          ),
-        )
-  s.index = i
-  const count = i + 1 + ' / ' + s.frames.length
+  const s = state.stage, r = s.roll, total = s.frames.length
+  if (!total) return
+  let progress
+  if (s.o.mode === 'flow') {
+    const max = r.scrollHeight - r.clientHeight
+    const end = r.scrollTop >= max - 1
+    s.index = end && max > 1 ? total - 1 : Math.max(0,
+      s.frames.findLastIndex((f) => f.offsetTop <= r.scrollTop + r.clientHeight * 0.23))
+    progress = max > 1 ? r.scrollTop / max : 1
+    if (end && s.raf) pauseFlow()
+  } else {
+    const last = s.spread ? (total - 1) - (total - 1) % 2 : total - 1
+    progress = last ? (s.index + (s.half ? 0.5 : 0)) / last : 1
+  }
+  const first = s.index + 1
+  const range = (s.spread || s.half) && first < total ? first + '–' + (first + 1) : first
+  const count = range + ' / ' + total
   if ($('#folio').textContent !== count) $('#folio').textContent = count
-  $('.stageProgress').style.transform =
-    'scaleX(' + (max > 1 ? r.scrollTop / max : 1) + ')'
-  if (end && s.raf) pauseFlow()
+  $('.stageProgress').style.transform = 'scaleX(' + progress + ')'
 }
 function showSpeed() {
   const seconds = state.stage.o.seconds
@@ -78,7 +89,7 @@ function showSpeed() {
 }
 function flowButton() {
   const s = state.stage
-  $('#flowControls').hidden = s.o.mode === 'sheet'
+  $('#flowControls').hidden = s.o.mode !== 'flow'
   showSpeed()
   $('#running').innerHTML = B(
     'auto',

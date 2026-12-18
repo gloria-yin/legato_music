@@ -14,12 +14,13 @@ import {
 import { restore, backup } from './backup.js'
 import { batch, commit, askImport } from './importer.js'
 import { state } from './state.js'
-import { openScore, turn, back, render } from './reader.js'
+import { openScore, turn, flip, back, render, loadScore } from './reader.js'
 import { enterStage, stageAction } from './performance.js'
 import { home, cards } from './library.js'
 import { seek, stop, start } from './playback.js'
 import { mixer } from './mixer.js'
 import { prefs, settings } from './settings.js'
+import { pitchShift } from './notation.js'
 import { save } from './database.js'
 import { info, mark } from './annotations.js'
 import { edit, attachment, attach, saveEntry } from './editor.js'
@@ -281,10 +282,10 @@ document.onclick = async (e) => {
       $('[data-a="loop"]').classList.remove('on')
       break
     case 'next':
-      turn(1)
+      flip(1)
       break
     case 'prev':
-      turn(-1)
+      flip(-1)
       break
     case 'jump':
     case 'go':
@@ -319,7 +320,21 @@ document.onclick = async (e) => {
     case 'mark':
       mark()
       break
-    case 'marked':
+    case 'marked': {
+      const previous = pitchShift()
+      const next = isPDF() ? previous : Number($('#transpose').value)
+      const changed = previous !== next
+      if (changed) {
+        const active = state.active
+        state.current.semitones = next
+        try {
+          loadScore(active)
+        } catch (error) {
+          state.current.semitones = previous
+          loadScore(active)
+          throw error
+        }
+      }
       state.current.marks ??= {}
       state.current.marks[isPDF() ? state.page : state.active + 1] =
         $('#comment').value.trim()
@@ -333,6 +348,7 @@ document.onclick = async (e) => {
       close()
       render(true)
       break
+    }
     case 'info':
       info()
       break
@@ -393,10 +409,10 @@ document.onkeydown = (e) => {
   }
   if (['ArrowRight', 'PageDown'].includes(e.key)) {
     e.preventDefault()
-    turn(1)
+    flip(1)
   }
   if (['ArrowLeft', 'PageUp'].includes(e.key)) {
     e.preventDefault()
-    turn(-1)
+    flip(-1)
   }
 }

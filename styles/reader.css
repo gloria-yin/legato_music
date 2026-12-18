@@ -303,3 +303,33 @@ dialog .stack > button {
   margin-top: 12px;
   padding-top: 12px;
 }
+
+#paper.spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2%;
+  align-items: start;
+  background: linear-gradient(to right, var(--paper) 49.9%, var(--border) 50%, var(--paper) 50.1%);
+}
+#paper.spread > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#paper.spread h2 {
+  font-size: clamp(16px, 2vw, 24px);
+}
+.transposeControls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.transposeControls select {
+  flex: 1;
+}
+.transposeControls button {
+  background: var(--soft);
+}
+.transposeControls button:disabled {
+  cursor: default;
+}

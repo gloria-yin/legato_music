@@ -1,15 +1,20 @@
 import { pauseFlow, flowButton, stageGo, stageProgress } from './pagination.js'
+import { landscapeSpread } from './display.js'
 import { measureSpans } from './rests.js'
 import { state } from './state.js'
 import { $, isPDF, all, parse } from './ui.js'
-import { printXml, alteredIDs, safeSVG } from './notation.js'
+import { printXml, alteredIDs, safeSVG, transposeOption } from './notation.js'
 async function stageDraw(at) {
   pauseFlow()
   const s = state.stage,
     o = s.o,
     r = s.roll,
     seq = ++s.seq,
-    fit = o.mode === 'sheet'
+    fit = o.mode !== 'flow'
+  s.spread = o.mode === 'sheet' && landscapeSpread() && (!isPDF() || state.pages > 1)
+  s.half = false
+  r.classList.toggle('spread', s.spread)
+  r.style.setProperty('--split', o.split + '%')
   s.observer?.disconnect()
   r.replaceChildren()
   s.frames = []
@@ -17,6 +22,7 @@ async function stageDraw(at) {
   s.el.style.setProperty('--stageInk', o.color)
   s.el.classList.toggle('colored', o.acc)
   flowButton()
+  const pageWidth = r.clientWidth / (s.spread ? 2 : 1)
   const add = () => {
     const f = document.createElement('div')
     f.className = 'leaf'
@@ -60,7 +66,7 @@ async function stageDraw(at) {
             }),
             v = sheet.getViewport({
               scale:
-                Math.min(2400, r.clientWidth * devicePixelRatio * 1.25) /
+                Math.min(2400, pageWidth * devicePixelRatio * 1.25) /
                 base.width,
             })
           c.width = v.width
@@ -81,17 +87,18 @@ async function stageDraw(at) {
   } else {
     s.kit ??= new state.kit.constructor(state.vm)
     const v = s.kit,
-      w = Math.max(1100, Math.min(2250, Math.round(r.clientWidth * 2.05)))
+      w = Math.max(1100, Math.min(2250, Math.round(pageWidth * 2.05)))
     const h = fit
       ? Math.max(
           900,
           Math.min(
             3200,
-            Math.floor((w * (r.clientHeight - 12)) / r.clientWidth),
+            Math.floor((w * (r.clientHeight - 12)) / pageWidth),
           ),
         )
       : Math.round(w * 1.35)
     v.setOptions({
+      transpose: transposeOption(),
       svgViewBox: true,
       header: 'none',
       footer: 'none',
@@ -103,6 +110,10 @@ async function stageDraw(at) {
     })
     if (!v.loadData(printXml(state.part, o.marks, o.color)))
       throw Error('演奏谱面排版失败')
+    if (v.getPageCount() === 1) {
+      s.spread = false
+      r.classList.remove('spread')
+    }
     const altered = o.acc ? alteredIDs(v) : new Set()
     const ids = measureSpans(parse(v.getMEI()))
     let count = 0
@@ -136,7 +147,7 @@ async function stageDraw(at) {
   const i = target
     ? s.frames.indexOf(target.closest('.leaf'))
     : Math.min(at.index || 0, s.frames.length - 1)
-  stageGo(i, at.fraction || 0)
+  stageGo(i, at.fraction || 0, at.half && o.mode === 'half')
   if (!fit && target) {
     const box = target.getBoundingClientRect(),
       top = r.getBoundingClientRect().top
