@@ -1,10 +1,17 @@
 import { state } from './state.js'
-import { $, I, reader } from './ui.js'
+import { dynamicLabel } from './dynamics.js'
+import { recording } from './media.js'
+import { $, I, reader, toast } from './ui.js'
 import { save } from './database.js'
 import { render, sync, highlight } from './reader.js'
 import { prepare, tone } from './audio.js'
 function stop() {
   state.token++
+  let media = $('#alignedMedia')
+  if (media) {
+    media.onended = media.onpause = media.onerror = null
+    media.pause()
+  }
   cancelAnimationFrame(state.frame)
   if (state.bus) {
     let g = state.bus
@@ -15,6 +22,7 @@ function stop() {
   state.lit.forEach((n) => n.classList.remove('sounding'))
   state.lit = []
   state.playing = false
+  if ($('#dynamics')) $('#dynamics').textContent = ''
   if ($('footer [data-a=play]')) $('footer [data-a=play]').innerHTML = I('play')
   if (state.current && reader()) save([state.current])
 }
@@ -39,53 +47,89 @@ async function start() {
   let id = ++state.token
   state.playing = true
   $('footer [data-a=play]').innerHTML = I('pause')
-  await prepare()
-  if (id !== state.token) return
   if (
     state.position >= state.duration - 0.01 ||
     (state.loop &&
       (state.position >= state.loop.end || state.position < state.loop.start))
   )
     state.position = state.loop?.start || 0
-  state.bus = state.ctx.createGain()
-  state.bus.connect(state.ctx.destination)
-  state.base = state.ctx.currentTime + 0.05 - state.position / state.rate
-  state.next = 0
-  if (state.metro) {
-    let clicks = []
-    for (let i = 0; i < state.bars.length; i++) {
-      let b = state.bars[i],
-        end = state.bars[i + 1]?.time ?? state.duration,
-        n = Math.max(
-          1,
-          Math.round(
-            (state.bars[i + 1]?.q ??
-              state.score.header.secondsToTicks(end) / state.score.header.ppq) -
-              b.q,
-          ),
-        )
-      for (let j = 0; j < n; j++)
-        clicks.push({
-          time: b.time + (j * (end - b.time)) / n,
-          beat: j ? 700 : 980,
-        })
+  let media = recording()
+  let offset = Number(state.current.entryTime) || 0
+  if (media) {
+    let fail = () => {
+      if (id !== state.token) return
+      stop()
+      toast('无法播放此位置，请检查原曲格式、时长和入场时间')
     }
-    state.events.push(...clicks)
-    state.events.sort((a, b) => a.time - b.time)
+    let target = offset + state.position
+    if (target >= media.duration) return fail()
+    media.onerror = fail
+    media.onended = () => {
+      if (id === state.token) seek(state.loop?.start || 0, !!state.loop)
+    }
+    media.onpause = () => {
+      if (id === state.token && media.paused && !media.ended) stop()
+    }
+    try {
+      media.volume = state.cfg.vol / 100
+      media.playbackRate = state.rate
+      media.currentTime = target
+      await media.play()
+      if (id !== state.token) return
+      if (target >= media.duration) return fail()
+    } catch {
+      return fail()
+    }
+  } else {
+    await prepare()
+    if (id !== state.token) return
+    scheduleNotes()
   }
-  while (state.events[state.next]?.time < state.position - 0.018) state.next++
+  function scheduleNotes() {
+    state.bus = state.ctx.createGain()
+    state.bus.connect(state.ctx.destination)
+    state.base = state.ctx.currentTime + 0.05 - state.position / state.rate
+    state.next = 0
+    if (state.metro) {
+      let clicks = []
+      for (let i = 0; i < state.bars.length; i++) {
+        let b = state.bars[i],
+          end = state.bars[i + 1]?.time ?? state.duration,
+          n = Math.max(
+            1,
+            Math.round(
+              (state.bars[i + 1]?.q ??
+                state.score.header.secondsToTicks(end) / state.score.header.ppq) -
+                b.q,
+            ),
+          )
+        for (let j = 0; j < n; j++)
+          clicks.push({
+            time: b.time + (j * (end - b.time)) / n,
+            beat: j ? 700 : 980,
+          })
+      }
+      state.events.push(...clicks)
+      state.events.sort((a, b) => a.time - b.time)
+    }
+    while (state.events[state.next]?.time < state.position - 0.018) state.next++
+    state.dynamicIndex = state.next
+    $('#dynamics').textContent = ''
+  }
   function tick() {
     if (id !== state.token) return
     state.position = Math.max(
       0,
-      (state.ctx.currentTime - state.base) * state.rate,
+      media
+        ? media.currentTime - offset
+        : (state.ctx.currentTime - state.base) * state.rate,
     )
     if (state.position >= (state.loop?.end || state.duration)) {
       seek(state.loop?.start || 0, !!state.loop)
       return
     }
     while (
-      state.next < state.events.length &&
+      !media && state.next < state.events.length &&
       state.events[state.next].time <
         Math.min(
           state.position + 0.24 * state.rate,
@@ -104,6 +148,14 @@ async function start() {
         o.start(w)
         o.stop(w + 0.07)
       } else tone(state.ctx, state.bus, t, n, w, n.duration / state.rate)
+    }
+    if (!media) {
+      let peak = 0
+      while (state.events[state.dynamicIndex]?.time <= state.position + 0.01) {
+        let event = state.events[state.dynamicIndex++]
+        if (event.n) peak = Math.max(peak, event.n.velocity)
+      }
+      if (peak) $('#dynamics').textContent = dynamicLabel(peak)
     }
     let j = Math.max(
       0,

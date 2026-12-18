@@ -16,14 +16,14 @@ import { batch, commit, askImport } from './importer.js'
 import { state } from './state.js'
 import { openScore, turn, back, render } from './reader.js'
 import { enterStage, stageAction } from './performance.js'
-import { home, cards, art } from './library.js'
+import { home, cards } from './library.js'
 import { seek, stop, start } from './playback.js'
 import { mixer } from './mixer.js'
 import { prefs, settings } from './settings.js'
 import { save } from './database.js'
 import { info, mark } from './annotations.js'
-import { edit, urlData, attachment, attach } from './editor.js'
-import { original } from './media.js'
+import { edit, attachment, attach, saveEntry } from './editor.js'
+import { original, releaseMedia } from './media.js'
 import { annotatedPages, exportPDF } from './pdf.js'
 import { exportMenu } from './exports.js'
 import { mp3 } from './mp3.js'
@@ -39,8 +39,6 @@ document.ondrop = (e) => {
 document.onclick = async (e) => {
   let a = e.target.closest('[data-a]')?.dataset.a,
     card = e.target.closest('article')
-  if (e.target === dlg && e.clientX < dlg.getBoundingClientRect().left)
-    return close()
   if (card) {
     state.current = state.data.find((r) => r.id === card.dataset.id)
     if (!a) return openScore(state.current)
@@ -58,7 +56,7 @@ document.onclick = async (e) => {
     reader() &&
     !isPDF() &&
     !state.bars.length &&
-    !['back', 'close', 'full'].includes(a)
+    !['back', 'close'].includes(a)
   )
     return
   if (a.startsWith('tab')) {
@@ -127,21 +125,16 @@ document.onclick = async (e) => {
       home()
       break
     case 'edit':
-      if (reader()) stop()
+      if (reader()) {
+        stop()
+        $('#player audio,#player video')?.pause()
+      }
       edit()
-      break
-    case 'cover':
-      file('image/*', false, async ([f]) => {
-        state.draft.cover = await urlData(f)
-        $('#thumb').innerHTML = art(state.draft)
-      })
-      break
-    case 'noCover':
-      delete state.draft.cover
-      $('#thumb').innerHTML = art(state.draft)
       break
     case 'detach':
       delete state.draft.media
+      delete state.draft.entryTime
+      if (state.draft.audioSource === 'recording') delete state.draft.audioSource
       attachment()
       break
     case 'attach':
@@ -167,6 +160,7 @@ document.onclick = async (e) => {
         $('#title').reportValidity()
         return
       }
+      if (!saveEntry()) return
       if (title !== state.draft.title) delete state.draft.en
       Object.assign(state.draft, {
         title,
@@ -178,13 +172,13 @@ document.onclick = async (e) => {
       state.data[state.data.indexOf(state.current)] = state.draft
       close()
       if (reader()) {
-        if (state.mediaURL) URL.revokeObjectURL(state.mediaURL)
+        releaseMedia()
         openScore(state.draft)
       } else home()
       break
     }
     case 'readsettings':
-      settings()
+      settings(() => render(true))
       all('button[data-a=backup],button[data-a=restore]', dlg).forEach((n) =>
         n.remove(),
       )
@@ -322,14 +316,6 @@ document.onclick = async (e) => {
           : Math.max(0.6, Math.min(3, state.zoom + (a === 'plus' ? 0.2 : -0.2)))
       render()
       break
-    case 'full':
-      if (document.fullscreenElement) document.exitFullscreen()
-      else if (document.documentElement.requestFullscreen)
-        document.documentElement
-          .requestFullscreen()
-          .catch(() => $('.reader').classList.toggle('focus'))
-      else $('.reader').classList.toggle('focus')
-      break
     case 'mark':
       mark()
       break
@@ -345,7 +331,7 @@ document.onclick = async (e) => {
       }
       await save([state.current])
       close()
-      render()
+      render(true)
       break
     case 'info':
       info()

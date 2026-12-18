@@ -1,5 +1,15 @@
 import { esc, main, gap, I, B, opts, sep, $ } from './ui.js'
 import { state } from './state.js'
+const coverColors = [
+  '#fae7bd', '#792824', '#fff1c9', '#583412',
+  '#183e44', '#f7d79e', '#432c51', '#fff0c5',
+]
+const coverCount = coverColors.length
+function randomArt(previous) {
+  if (previous == null) return Math.floor(Math.random() * coverCount)
+  let offset = 1 + Math.floor(Math.random() * (coverCount - 1))
+  return (previous + offset) % coverCount
+}
 function art(r) {
   if (r.cover)
     return (
@@ -7,11 +17,11 @@ function art(r) {
       esc(r.cover) +
       '"></div>'
     )
-  let k = r.art || 0,
+  let k = Number.isInteger(r.art) && r.art >= 0 && r.art < coverCount ? r.art : 0,
     x = k % 2 ? '99.8%' : '0.2%',
     y = k % 4 < 2 ? '0.2%' : '99.8%',
     t = r.en || r.title
-  return `<div class="cover" style="--art:url(art${k >> 2}.png);--pos:${x} ${y};--pos2:${x} ${k % 4 < 2 ? '.02%' : '52.92%'};--text:${['#fae7bd', '#792824', '#fff1c9', '#583412', '#183e44', '#f7d79e', '#432c51', '#fff0c5'][k]}"><div class="art top"></div><div class="art"></div><div class="letter"><small class="cut">${esc(r.author || 'Legato')}</small><b style="font-size:${t.length > 13 ? 8.5 : t.length > 10 ? 10.4 : 12.3}cqw">${esc(t)}</b></div></div>`
+  return `<div class="cover" data-art="${k >> 2}" style="--pos:${x} ${y};--pos2:${x} ${k % 4 < 2 ? '.02%' : '52.92%'};--text:${coverColors[k]}"><div class="art top"></div><div class="art"></div><div class="letter"><small class="cut">${esc(r.author || 'Legato')}</small><b style="font-size:${t.length > 13 ? 8.5 : t.length > 10 ? 10.4 : 12.3}cqw">${esc(t)}</b></div></div>`
 }
 function home() {
   state.current = null
@@ -64,7 +74,7 @@ function cards() {
       .join('') ||
     '<div class="empty">' +
       [
-        '没有匹配的乐谱',
+        state.data.length ? '没有匹配的乐谱' : '还没有乐谱，点击「导入乐谱」添加',
         '打开过的乐谱会显示在这里',
         '点击曲名旁的爱心，收藏喜欢的乐谱',
       ][state.tab] +
@@ -77,4 +87,4 @@ function reset() {
   state.sort = '最近添加'
   home()
 }
-export { art, home, cards, reset }
+export { art, coverCount, randomArt, home, cards, reset }

@@ -67,21 +67,25 @@ function stageProgress() {
   if ($('#folio').textContent !== count) $('#folio').textContent = count
   $('.stageProgress').style.transform =
     'scaleX(' + (max > 1 ? r.scrollTop / max : 1) + ')'
-  $('[data-a=prior]').disabled = r.scrollTop < 1
-  $('[data-a=advance]').disabled = end
   if (end && s.raf) pauseFlow()
+}
+function showSpeed() {
+  const seconds = state.stage.o.seconds
+  const input = $('#flowSpeed')
+  input.value = seconds
+  input.setAttribute('aria-valuetext', '每屏 ' + seconds + ' 秒')
+  $('#flowTime').textContent = seconds + ' 秒/屏'
 }
 function flowButton() {
   const s = state.stage
-  $('#running').innerHTML =
-    s.o.mode === 'sheet'
-      ? '<small>整页翻阅</small>'
-      : B(
-          'auto',
-          s.raf ? 'pause' : 'play',
-          s.raf ? '暂停滚动' : '开始滚动',
-          'flowBtn',
-        )
+  $('#flowControls').hidden = s.o.mode === 'sheet'
+  showSpeed()
+  $('#running').innerHTML = B(
+    'auto',
+    s.raf ? 'pause' : 'play',
+    s.raf ? '暂停滚动' : '开始滚动',
+    'flowBtn',
+  )
 }
 function pauseFlow() {
   if (!state.stage?.raf) return
@@ -121,6 +125,7 @@ export {
   stageTurn,
   stageProgress,
   flowButton,
+  showSpeed,
   pauseFlow,
   startFlow,
 }

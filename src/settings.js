@@ -5,7 +5,7 @@ function prefs() {
   document.body.dataset.theme = state.cfg.theme
   localStorage.legato = JSON.stringify(state.cfg)
 }
-function settings() {
+function settings(onReadingChange) {
   modal(
     '设置与备份',
     row(
@@ -15,6 +15,12 @@ function settings() {
         opts(['暖纸', '白昼', '松林', '夜读'], state.cfg.theme) +
         '</select>',
     ) +
+      row(
+        '普通读谱方式' + gap +
+        '<select id="readingMode" aria-label="普通读谱方式">' +
+        opts(['翻页', '连续下滑'], state.cfg.continuous ? '连续下滑' : '翻页') +
+        '</select>',
+      ) +
       [
         ['resume', '记住上次练习位置'],
         ['follow', '播放时跟随乐谱'],
@@ -41,9 +47,14 @@ function settings() {
       ) +
       B('backup', 'download', '导出全部资料（' + state.data.length + ' 本）') +
       B('restore', 'upload', '导入备份') +
-      '<p class="muted">曲谱、标注和原曲仅保存在本设备的当前浏览器。更换设备或清理数据前，请导出 ZIP 备份。</p><p class="muted">Legato · Verovio 6.4.1 · GeneralUser GS</p>',
+      '<p class="muted">Legato · Verovio 6.4.1 · GeneralUser GS</p>',
   )
   mountUpdates($('.stack', dlg))
+  $('#readingMode').onchange = (event) => {
+    state.cfg.continuous = event.target.value === '连续下滑'
+    prefs()
+    onReadingChange?.()
+  }
   for (let k of ['resume', 'follow', 'instant', 'vol', 'theme'])
     $('#' + k).onchange = (e) => {
       state.cfg[k] =

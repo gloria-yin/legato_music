@@ -166,9 +166,17 @@ article:hover .cover {
   z-index: -1;
 }
 .art {
-  background: var(--art) var(--pos) / 201% 201%;
+  background-position: var(--pos);
+  background-size: 201% 201%;
+  background-repeat: no-repeat;
   top: auto;
   aspect-ratio: 1;
+}
+.cover[data-art="0"] .art {
+  background-image: url('../art0.png');
+}
+.cover[data-art="1"] .art {
+  background-image: url('../art1.png');
 }
 .art.top {
   top: 0;
@@ -341,6 +349,34 @@ dialog select {
 }
 .stack button:hover {
   filter: brightness(0.95);
+}
+.cover-tools #thumb {
+  flex: 0 0 65px;
+}
+.cover-buttons {
+  flex-wrap: wrap;
+}
+.cover-picker summary {
+  cursor: pointer;
+  width: fit-content;
+  font-size: 14px;
+}
+.cover-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.cover-presets button {
+  display: block;
+  border: 2px solid transparent;
+  padding: 3px;
+}
+.cover-presets button[aria-pressed='true'] {
+  border-color: var(--red);
+}
+.cover-presets .letter {
+  display: none;
 }
 .danger {
   color: var(--red);

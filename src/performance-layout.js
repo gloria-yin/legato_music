@@ -1,6 +1,7 @@
 import { pauseFlow, flowButton, stageGo, stageProgress } from './pagination.js'
+import { measureSpans } from './rests.js'
 import { state } from './state.js'
-import { $, I, isPDF, all, parse } from './ui.js'
+import { $, isPDF, all, parse } from './ui.js'
 import { printXml, alteredIDs, safeSVG } from './notation.js'
 async function stageDraw(at) {
   pauseFlow()
@@ -15,9 +16,6 @@ async function stageDraw(at) {
   r.classList.toggle('sheet', fit)
   s.el.style.setProperty('--stageInk', o.color)
   s.el.classList.toggle('colored', o.acc)
-  $('[data-a=advance]').hidden = !o.corner
-  $('[data-a=advance]').innerHTML =
-    I('chevron-right') + (fit ? '下一页' : '下一屏')
   flowButton()
   const add = () => {
     const f = document.createElement('div')
@@ -106,12 +104,7 @@ async function stageDraw(at) {
     if (!v.loadData(printXml(state.part, o.marks, o.color)))
       throw Error('演奏谱面排版失败')
     const altered = o.acc ? alteredIDs(v) : new Set()
-    const ids = new Map(
-      all('measure', parse(v.getMEI())).map((el, i) => [
-        el.getAttribute('xml:id'),
-        i + 1,
-      ]),
-    )
+    const ids = measureSpans(parse(v.getMEI()))
     let count = 0
     for (let j = 1; j <= v.getPageCount(); j++) {
       const f = add(),
@@ -120,7 +113,7 @@ async function stageDraw(at) {
         if (altered.has(n.id)) n.classList.add('altered')
       for (const m of all('.measure', svg)) {
         count++
-        m.dataset.num = ids.get(m.id) || count
+        m.dataset.num = ids.get(m.id)?.number || count
       }
       all('.mNum', svg).forEach((n) => n.remove())
       f.append(svg)

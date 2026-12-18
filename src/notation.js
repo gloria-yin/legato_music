@@ -1,3 +1,4 @@
+import { groupRests } from './rests.js'
 import { state } from './state.js'
 import { parse, all, serial, $ } from './ui.js'
 function subset(i) {
@@ -8,6 +9,7 @@ function subset(i) {
       if (i !== j) p.remove()
     })
   all('part-group', d).forEach((p) => p.remove())
+  groupRests(d, state.current.marks)
   return serial(d)
 }
 function safeSVG(s) {

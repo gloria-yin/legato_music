@@ -32,13 +32,13 @@ footer select {
   padding: 2%;
   text-align: center;
 }
-#paper > svg,
+#paper > div > svg,
 canvas {
   width: 100%;
   display: block;
   height: auto;
 }
-#paper > svg {
+#paper > div > svg {
   fill: currentColor;
   stroke: currentColor;
 }
@@ -67,16 +67,10 @@ canvas {
   stroke: var(--accent) !important;
 }
 .paging {
-  position: absolute;
-  bottom: 94px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
-  box-shadow: 0 2px 14px #0002;
-  background: var(--card);
-  padding: 3px;
-  border-radius: 30px;
+  justify-content: center;
+  flex: none;
 }
 .paging button {
   padding: 8px;
@@ -117,13 +111,6 @@ footer {
   min-width: 0;
   width: 90%;
 }
-.focus .bar > *:not([data-a='full'], [data-a='back']) {
-  display: none;
-}
-.focus .bar {
-  justify-content: space-between;
-  padding: 2px;
-}
 dialog .stack > button {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -162,9 +149,6 @@ dialog .stack > button {
     flex-basis: 100%;
     max-width: none;
     margin: 0 9px;
-  }
-  .paging {
-    bottom: 106px;
   }
   .control .primary {
     padding: 10px;
@@ -228,11 +212,16 @@ dialog .stack > button {
 .measure .mNum {
   display: none;
 }
-.reader .paging {
-  position: static;
-  transform: none;
-  align-self: center;
-  margin: 5px 0;
+@media (max-width: 900px) {
+  .reader .bar {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+  .reader .paging {
+    order: 1;
+    width: 100%;
+    flex-wrap: wrap;
+  }
 }
 .reader #desk {
   padding-bottom: 10px;
@@ -268,12 +257,49 @@ dialog .stack > button {
     font-size: 10px;
   }
   .reader .paging button {
-    padding: 6px 10px;
-  }
-  .reader .paging {
-    margin: 4px auto;
+    padding: 6px;
   }
   .reader #player {
     bottom: 127px;
   }
+}
+
+#entryPreview {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+}
+#captureEntry {
+  color: var(--red);
+  padding-inline: 0;
+}
+#dynamics {
+  width: 2.3em;
+  color: var(--red);
+  font: bold italic 17px Georgia, serif;
+  text-align: center;
+}
+.reader footer {
+  flex-wrap: wrap;
+}
+.reader #audioSource {
+  max-width: none;
+}
+@media (max-width: 600px) {
+  .reader footer .progress {
+    order: -2;
+    flex: 1 1 100%;
+  }
+  .reader footer {
+    row-gap: 5px;
+  }
+  .reader #audioSource {
+    padding: 5px;
+  }
+}
+
+#paper.continuous > div + div {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 12px;
 }

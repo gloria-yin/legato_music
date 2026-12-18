@@ -11,7 +11,7 @@ async function mp3() {
   let sr = 32000,
     encoder = new Mp3Encoder(1, sr, 128),
     parts = [],
-    dur = state.duration / state.rate + 0.5,
+    dur = state.duration / state.rate + 0.7,
     filename = state.current.title
   for (let from = 0; from < dur; from += 18) {
     if (!dlg.open || !$('#status')) return
@@ -22,7 +22,7 @@ async function mp3() {
       c = new OfflineAudioContext(1, Math.ceil((len + lead) * sr), sr)
     for (let { t, n, time } of state.events) {
       let w = time / state.rate - from + lead
-      if (w >= 0 && w < lead + len && w + n.duration / state.rate + 0.5 >= lead)
+      if (w >= 0 && w < lead + len && w + n.duration / state.rate + 0.7 >= lead)
         tone(c, c.destination, t, n, w, n.duration / state.rate)
     }
     let a = (await c.startRendering()).getChannelData(0).subarray(lead * sr)

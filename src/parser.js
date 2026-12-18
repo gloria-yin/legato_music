@@ -1,6 +1,7 @@
 import { parse, $, all, txt } from './ui.js'
 import { unzipSync, strFromU8, Midi } from '../lib/vendor.js'
 import { midiXml } from './midi.js'
+import { randomArt } from './library.js'
 function spec(xml) {
   let d = parse(xml)
   if (d.documentElement.localName !== 'score-partwise' || !$('part measure', d))
@@ -35,7 +36,7 @@ async function convert(f) {
       id: crypto.randomUUID(),
       title: f.name.replace(/\.[^.]*$/, ''),
       author: '',
-      art: Math.floor(Math.random() * 8),
+      art: randomArt(),
       kind: 'MusicXML',
       added: Date.now(),
       source: f,

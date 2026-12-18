@@ -16,6 +16,7 @@ import {
 import { state } from './state.js'
 import {
   stageProgress,
+  showSpeed,
   pauseFlow,
   stageTurn,
   startFlow,
@@ -30,8 +31,20 @@ function enterStage() {
   $('#player video,#player audio')?.pause()
   const el = document.createElement('section')
   el.id = 'stage'
-  el.innerHTML = `<div class="stageHead">${B('leave', 'chevron-left', '退出', '', '退出演奏模式')}<div class="grow cut"><strong>${esc(state.current.title)}</strong><small> · ${esc(state.part < 0 ? '演奏模式' : state.current.names[state.part])}</small></div>${B('wide', 'maximize', '', '', '切换全屏') + B('options', 'settings-2', '设置', '', '演奏设置')}</div>
-  <div id="roll"></div><div class="stageFoot"><div class="stageProgress"></div>${B('prior', 'chevron-left', '', '', '向前翻页')}<button data-a="locate" id="folio" title="跳转页码"></button>${gap}<div id="running"></div>${gap}${B('advance', 'chevron-right', '下一页', 'primary', '快速翻页')}</div>`
+  el.innerHTML = `<div class="stageHead">
+    ${B('leave', 'chevron-left', '退出', '', '退出演奏模式')}
+    <div class="grow cut"><strong>${esc(state.current.title)}</strong><small> · ${esc(state.part < 0 ? '演奏模式' : state.current.names[state.part])}</small></div>
+    <button data-a="locate" id="folio" title="跳转页码"></button>
+    <div id="flowControls" class="row">
+      <div id="running"></div>
+      <label class="row" title="向右加快滚动">
+        <input id="flowSpeed" type="range" min="4" max="120" dir="rtl" aria-label="每屏滚动秒数">
+        <span id="flowTime"></span>
+      </label>
+    </div>
+    ${B('options', 'settings-2', '设置', '', '演奏设置')}
+    <div class="stageProgress"></div>
+  </div><div id="roll"></div>`
   main.append(el)
   $('.reader').hidden = true
   $('.reader').inert = true
@@ -42,7 +55,6 @@ function enterStage() {
     acc: state.cfg.acc,
     nums: state.cfg.nums,
     color: state.cfg.color,
-    corner: true,
     ...state.cfg.stage,
   }
   o.seconds = Math.min(120, Math.max(4, Number(o.seconds) || 24))
@@ -55,25 +67,39 @@ function enterStage() {
     raf: 0,
     seq: 0,
     kit: null,
-    first: document.fullscreenElement,
     frames: [],
     observer: null,
   }
   const s = state.stage
   s.roll.onscroll = () => state.stage === s && stageProgress()
-  s.roll.onwheel = s.roll.onpointerdown = () => {
-    if (s.raf) pauseFlow()
+  $('#flowSpeed').oninput = (event) => {
+    o.seconds = Number(event.target.value)
+    showSpeed()
+    state.cfg.stage = { ...o }
+    prefs()
   }
-  let touch
-  s.roll.ontouchstart = (e) => {
-    touch = e.touches.length === 1 ? e.touches[0] : null
+  s.roll.onwheel = () => pauseFlow()
+  let pointer
+  s.roll.onpointerdown = (e) => {
+    pauseFlow()
+    pointer = e.isPrimary && e.button === 0
+      ? { id: e.pointerId, x: e.clientX, y: e.clientY }
+      : null
+    if (pointer) s.roll.setPointerCapture(e.pointerId)
   }
-  s.roll.ontouchend = (e) => {
-    if (!touch || e.touches.length) return
-    const dx = e.changedTouches[0].clientX - touch.clientX,
-      dy = e.changedTouches[0].clientY - touch.clientY
-    if (Math.abs(dx) > 65 && Math.abs(dy) < 40) stageTurn(dx < 0 ? 1 : -1)
-    touch = null
+  s.roll.onpointercancel = () => { pointer = null }
+  s.roll.onpointerup = (e) => {
+    let start = pointer
+    pointer = null
+    if (!start || start.id !== e.pointerId) return
+    let dx = e.clientX - start.x, dy = e.clientY - start.y
+    if (Math.abs(dx) > 65 && Math.abs(dy) < 40) {
+      stageTurn(dx < 0 ? 1 : -1)
+      return
+    }
+    if (Math.hypot(dx, dy) > 10) return
+    let box = s.roll.getBoundingClientRect()
+    stageTurn(e.clientX < box.left + box.width / 2 ? -1 : 1)
   }
   stageDraw(
     isPDF()
@@ -97,6 +123,7 @@ function enterStage() {
   document.addEventListener('visibilitychange', s.visibility)
 }
 function printedBar(i) {
+  if (state.bars[i]?.printed) return state.bars[i].printed
   const ids = [...new Set(state.bars.map((b) => b.id))]
   return ids.indexOf(state.bars[i]?.id) + 1
 }
@@ -144,11 +171,10 @@ function leaveStage() {
   state.stage = null
   $('.reader').hidden = false
   $('.reader').inert = false
-  if (!s.first && document.fullscreenElement)
-    document.exitFullscreen().catch(() => {})
   if (isPDF()) turn(where.index + 1 - state.page)
   else if (where.bar && state.bars[where.bar - 1]) {
-    const id = [...new Set(state.bars.map((b) => b.id))][where.bar - 1]
+    const id = state.bars.find((bar) => bar.printed === where.bar)?.id ??
+      [...new Set(state.bars.map((b) => b.id))][where.bar - 1]
     if (id !== state.bars[state.active].id)
       seek(
         (state.bars.find((b) => b.id === id) || state.bars[where.bar - 1]).time,
@@ -175,8 +201,8 @@ function stageSettings() {
   modal(
     '演奏设置',
     `<div class="stageModes"><label><input type="radio" name="method" value="flow" ${o.mode === 'flow' ? 'checked' : ''}>${I('rows-3')}连续滚动</label><label><input type="radio" name="method" value="sheet" ${o.mode === 'sheet' ? 'checked' : ''}>${I('book-open')}整页翻阅</label></div>
-  <div id="timing"><div class="row">滚动速度${gap}<strong id="speedText">每屏 ${o.seconds} 秒</strong></div><input style="width:100%" id="seconds" type="range" min="4" max="120" value="${o.seconds}"><div class="row muted">快${gap}慢</div></div>
-  ${toggle('corner', '右下角快速翻页') + toggle('marks', isPDF() ? '显示页备注' : '显示文字标注')}
+  <div id="timing"><div class="row">滚动速度${gap}<strong id="speedText">每屏 ${o.seconds} 秒</strong></div><input style="width:100%" id="seconds" dir="rtl" aria-label="每屏滚动秒数" type="range" min="4" max="120" value="${o.seconds}"><div class="row muted">慢${gap}快</div></div>
+  ${toggle('marks', isPDF() ? '显示页备注' : '显示文字标注')}
   ${isPDF() ? '<p class="muted">PDF 保留原始谱面，无法单独改变音符颜色。</p>' : toggle('nums', '显示小节号') + toggle('acc', '升降音符着色') + row('标注与音符颜色' + gap + '<input type="color" id="st-color" value="' + o.color + '">')}
   <p id="stageHint" class="muted"></p>${B('applyStage', 'check', '保存设置', 'primary')}`,
   )
@@ -184,8 +210,8 @@ function stageSettings() {
     const flow = $('input[name=method]:checked').value === 'flow'
     $('#timing').hidden = !flow
     $('#stageHint').textContent = flow
-      ? '手动滑动或点「开始滚动」。触摸谱面暂停，快速翻页会保留少量上一屏内容。'
-      : '左右轻扫或使用方向键翻页。整页模式会自动缩放谱面。'
+      ? '点左半屏向前翻，点右半屏向后翻。拖动谱面可暂停滚动，顶栏可随时调速。'
+      : '点左半屏回上一页，点右半屏到下一页。也可左右轻扫或使用方向键。'
   }
   all('input[name=method]').forEach((e) => (e.onchange = hint))
   $('#seconds').oninput = (e) =>
@@ -198,14 +224,6 @@ function stageAction(a) {
   switch (a) {
     case 'leave':
       return leaveStage()
-    case 'wide':
-      if (document.fullscreenElement) document.exitFullscreen()
-      else if (document.documentElement.requestFullscreen)
-        document.documentElement
-          .requestFullscreen()
-          .catch(() => toast('浏览器不支持全屏'))
-      else toast('浏览器不支持全屏')
-      break
     case 'options':
       stageSettings()
       break
@@ -213,7 +231,7 @@ function stageAction(a) {
       const at = stageLocation()
       o.mode = $('input[name=method]:checked').value
       o.seconds = +$('#seconds').value
-      for (const k of ['corner', 'marks', 'nums', 'acc'])
+      for (const k of ['marks', 'nums', 'acc'])
         if ($('#st-' + k)) o[k] = $('#st-' + k).checked
       if ($('#st-color')) o.color = $('#st-color').value
       state.cfg.stage = {
@@ -225,12 +243,6 @@ function stageAction(a) {
       toast('已保存演奏设置')
       break
     }
-    case 'prior':
-      stageTurn(-1)
-      break
-    case 'advance':
-      stageTurn(1)
-      break
     case 'auto':
       s.raf ? pauseFlow() : startFlow()
       break

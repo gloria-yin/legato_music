@@ -2,6 +2,7 @@ import { modal, download, close } from './ui.js'
 import { state } from './state.js'
 import { strToU8, zipSync, unzipSync, strFromU8 } from '../lib/vendor.js'
 import { review } from './importer.js'
+import { coverCount } from './library.js'
 async function backup() {
   modal('正在打包', '正在整理乐谱与音视频…')
   let z = {},
@@ -56,7 +57,7 @@ async function restore([f]) {
       !/^[\w-]+$/.test(r.id) ||
       !Number.isInteger(r.art) ||
       r.art < 0 ||
-      r.art > 7
+      r.art >= coverCount
     )
       throw Error('备份信息无效')
     for (let k of ['source', 'media'])
