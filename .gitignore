@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+.env*
+*.zip
+*.mid
+*.xml
+*.musicxml
+*.mxl
+*.pdf
+*.mp4
+*.mp3
+!s/*.mp3

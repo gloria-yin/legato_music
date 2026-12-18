@@ -1,0 +1,50 @@
+#updates {
+  padding: 14px;
+  background: var(--soft);
+  border-radius: 12px;
+  font-size: 14px;
+}
+#updates output {
+  color: var(--red);
+  font-size: 13px;
+}
+#updates p {
+  font-size: 13px;
+  color: var(--mut);
+  margin: 6px 0 12px;
+}
+#updates button {
+  background: var(--card);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  white-space: normal;
+}
+#updates button.checkApp {
+  background: var(--red);
+  color: white;
+  border: 0;
+}
+#updates button[hidden],
+#offlineNotice[hidden] {
+  display: none;
+}
+#offlineNotice {
+  position: fixed;
+  z-index: 9;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92vw;
+  background: #262522;
+  color: #fffdf8;
+  padding: 10px 17px;
+  font-size: 13px;
+  border-radius: 22px;
+  box-shadow: 0 4px 13px #0002;
+  pointer-events: none;
+}
+body:has(.reader) #offlineNotice {
+  display: none;
+}

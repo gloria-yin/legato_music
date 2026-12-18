@@ -1,0 +1,155 @@
+import { pauseFlow, flowButton, stageGo, stageProgress } from './pagination.js'
+import { state } from './state.js'
+import { $, I, isPDF, all, parse } from './ui.js'
+import { printXml, alteredIDs, safeSVG } from './notation.js'
+async function stageDraw(at) {
+  pauseFlow()
+  const s = state.stage,
+    o = s.o,
+    r = s.roll,
+    seq = ++s.seq,
+    fit = o.mode === 'sheet'
+  s.observer?.disconnect()
+  r.replaceChildren()
+  s.frames = []
+  r.classList.toggle('sheet', fit)
+  s.el.style.setProperty('--stageInk', o.color)
+  s.el.classList.toggle('colored', o.acc)
+  $('[data-a=advance]').hidden = !o.corner
+  $('[data-a=advance]').innerHTML =
+    I('chevron-right') + (fit ? '下一页' : '下一屏')
+  flowButton()
+  const add = () => {
+    const f = document.createElement('div')
+    f.className = 'leaf'
+    s.frames.push(f)
+    r.append(f)
+    return f
+  }
+  if (isPDF()) {
+    const source = state.pdf
+    for (let j = 1; j <= state.pages; j++) {
+      const f = add()
+      f.dataset.page = j
+      if (o.marks && state.current.marks?.[j]) {
+        let p = document.createElement('p')
+        p.textContent = state.current.marks[j]
+        f.append(p)
+      }
+      const c = document.createElement('canvas')
+      f.append(c)
+      if (!fit) c.style.aspectRatio = '1/1.414'
+    }
+    s.observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach(async (entry) => {
+          const f = entry.target,
+            c = $('canvas', f)
+          if (!entry.isIntersecting) {
+            if (c.dataset.loaded === 'ready') {
+              c.width = 1
+              c.height = 1
+              delete c.dataset.loaded
+            }
+            return
+          }
+          if (c.dataset.loaded) return
+          c.dataset.loaded = '1'
+          const sheet = await source.getPage(+f.dataset.page)
+          if (state.stage !== s || s.seq !== seq) return
+          const base = sheet.getViewport({
+              scale: 1,
+            }),
+            v = sheet.getViewport({
+              scale:
+                Math.min(2400, r.clientWidth * devicePixelRatio * 1.25) /
+                base.width,
+            })
+          c.width = v.width
+          c.height = v.height
+          if (!fit) c.style.aspectRatio = v.width + '/' + v.height
+          await sheet.render({
+            canvasContext: c.getContext('2d'),
+            viewport: v,
+          }).promise
+          c.dataset.loaded = 'ready'
+        }),
+      {
+        root: r,
+        rootMargin: '150% 0px',
+      },
+    )
+    s.frames.forEach((f) => s.observer.observe(f))
+  } else {
+    s.kit ??= new state.kit.constructor(state.vm)
+    const v = s.kit,
+      w = Math.max(1100, Math.min(2250, Math.round(r.clientWidth * 2.05)))
+    const h = fit
+      ? Math.max(
+          900,
+          Math.min(
+            3200,
+            Math.floor((w * (r.clientHeight - 12)) / r.clientWidth),
+          ),
+        )
+      : Math.round(w * 1.35)
+    v.setOptions({
+      svgViewBox: true,
+      header: 'none',
+      footer: 'none',
+      pageWidth: w,
+      pageHeight: h,
+      adjustPageHeight: true,
+      breaks: 'auto',
+      mnumInterval: o.nums ? 1 : 0,
+    })
+    if (!v.loadData(printXml(state.part, o.marks, o.color)))
+      throw Error('演奏谱面排版失败')
+    const altered = o.acc ? alteredIDs(v) : new Set()
+    const ids = new Map(
+      all('measure', parse(v.getMEI())).map((el, i) => [
+        el.getAttribute('xml:id'),
+        i + 1,
+      ]),
+    )
+    let count = 0
+    for (let j = 1; j <= v.getPageCount(); j++) {
+      const f = add(),
+        svg = safeSVG(v.renderToSVG(j))
+      for (const n of all('.note', svg))
+        if (altered.has(n.id)) n.classList.add('altered')
+      for (const m of all('.measure', svg)) {
+        count++
+        m.dataset.num = ids.get(m.id) || count
+      }
+      all('.mNum', svg).forEach((n) => n.remove())
+      f.append(svg)
+      if (o.nums)
+        for (const m of all('.measure', svg)) {
+          const box = m.getBBox(),
+            label = document.createElementNS(svg.namespaceURI, 'text')
+          label.setAttribute('x', box.x + 12)
+          label.setAttribute('y', box.y - 32)
+          label.setAttribute('font-size', w <= 1150 ? '255' : '218')
+          label.setAttribute('font-family', 'sans-serif')
+          label.setAttribute('fill', 'currentColor')
+          label.setAttribute('stroke', 'none')
+          label.textContent = m.dataset.num
+          m.append(label)
+        }
+    }
+  }
+  const target = at.bar && $('[data-num="' + at.bar + '"]', r)
+  const i = target
+    ? s.frames.indexOf(target.closest('.leaf'))
+    : Math.min(at.index || 0, s.frames.length - 1)
+  stageGo(i, at.fraction || 0)
+  if (!fit && target) {
+    const box = target.getBoundingClientRect(),
+      top = r.getBoundingClientRect().top
+    if (box.top < top || box.bottom > top + r.clientHeight)
+      r.scrollTop += box.top - top - 40
+  }
+  stageProgress()
+}
+export { stageDraw }

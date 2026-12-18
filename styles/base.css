@@ -1,0 +1,115 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  --bg: #faf9f6;
+  --card: #fffefa;
+  --ink: #252522;
+  --mut: #74736e;
+  --border: #e5e3dd;
+  --soft: #efeee9;
+  --red: #b64b35;
+  --paper: #fffefa;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.5 'Inter',
+    'PingFang SC',
+    'Microsoft YaHei',
+    system-ui,
+    sans-serif;
+  accent-color: var(--red);
+}
+body[data-theme='白昼'] {
+  --bg: #f3f5f7;
+  --paper: #fff;
+  --card: white;
+  --soft: #e9edf1;
+}
+body[data-theme='松林'] {
+  --bg: #edf2eb;
+  --paper: #f6f9f2;
+  --card: #fbfff9;
+  --red: #326e57;
+  --soft: #dce6db;
+  --border: #cedbce;
+}
+body[data-theme='夜读'] {
+  --bg: #1a1b1e;
+  --paper: #282a30;
+  --card: #23252b;
+  --ink: #efebe3;
+  --mut: #b7b5b2;
+  --soft: #35373e;
+  --border: #3d4147;
+  --red: #e6896e;
+  color-scheme: dark;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  min-width: 0;
+}
+button,
+select {
+  cursor: pointer;
+}
+button,
+.row,
+nav,
+.wrap,
+.group,
+.badge,
+.search,
+.bar,
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+button {
+  padding: 9px 13px;
+  justify-content: center;
+  border-radius: 9px;
+  font-size: 14px;
+  white-space: nowrap;
+  transition: background 0.18s;
+}
+button:hover,
+button.on {
+  background: var(--soft);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.i {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex-shrink: 0;
+}
+.icon {
+  padding: 9px;
+}
+.primary {
+  background: var(--red);
+  color: white;
+  padding: 11px 19px;
+  font-weight: 550;
+  box-shadow: 0 2px 4px #63240c12;
+}
+.primary:hover {
+  background: color-mix(in srgb, var(--red), black 10%);
+}

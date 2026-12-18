@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Legato · 我的谱架",
+  "short_name": "Legato",
+  "lang": "zh-CN",
+  "description": "离线读谱、合奏练习与演奏翻页",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#faf9f6",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

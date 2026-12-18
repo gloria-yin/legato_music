@@ -1,0 +1,279 @@
+.reader {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  position: relative;
+  background: var(--soft);
+}
+.bar,
+footer {
+  padding: 12px max(2vw, 14px);
+  background: var(--card);
+  box-shadow: 0 1px 6px #0001;
+  z-index: 2;
+}
+.bar select,
+footer select {
+  width: auto;
+  max-width: 22vw;
+  font-size: 14px;
+  padding: 8px;
+}
+#desk {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  padding: 20px 0 70px;
+}
+#paper {
+  margin: auto;
+  background: var(--paper);
+  box-shadow: 0 2px 15px #0001;
+  padding: 2%;
+  text-align: center;
+}
+#paper > svg,
+canvas {
+  width: 100%;
+  display: block;
+  height: auto;
+}
+#paper > svg {
+  fill: currentColor;
+  stroke: currentColor;
+}
+#paper p {
+  text-align: right;
+  padding-right: 4%;
+}
+.measure {
+  cursor: pointer;
+}
+.measure:hover > g:first-child rect {
+  fill: #a2906020;
+}
+.measure.marked > g:first-child rect {
+  fill: #e9b13226;
+}
+.measure.active > g:first-child rect {
+  fill: #6495cd36;
+  stroke: #517aae;
+  stroke-width: 9px;
+}
+.acc .altered,
+.acc .altered * {
+  color: var(--accent) !important;
+  fill: var(--accent) !important;
+  stroke: var(--accent) !important;
+}
+.paging {
+  position: absolute;
+  bottom: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  box-shadow: 0 2px 14px #0002;
+  background: var(--card);
+  padding: 3px;
+  border-radius: 30px;
+}
+.paging button {
+  padding: 8px;
+  border-radius: 20px;
+}
+.paging #page,
+.paging #zoom {
+  font-size: 13px;
+}
+.control .primary {
+  border-radius: 50%;
+  padding: 14px;
+}
+.control button.on {
+  color: var(--red);
+}
+footer {
+  justify-content: center;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.progress {
+  max-width: 590px;
+}
+#player {
+  position: absolute;
+  right: 12px;
+  bottom: 145px;
+  z-index: 3;
+  background: var(--card);
+  box-shadow: 0 4px 20px #0002;
+  padding: 10px;
+  display: flex;
+  width: min(365px, 94vw);
+  border-radius: 12px;
+}
+#player video,
+#player audio {
+  min-width: 0;
+  width: 90%;
+}
+.focus .bar > *:not([data-a='full'], [data-a='back']) {
+  display: none;
+}
+.focus .bar {
+  justify-content: space-between;
+  padding: 2px;
+}
+dialog .stack > button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 800px) {
+  .bar,
+  footer,
+  .control {
+    gap: 3px;
+  }
+  .bar,
+  footer {
+    padding: 8px;
+  }
+  .bar button,
+  footer button {
+    padding: 7px;
+  }
+  .bar strong {
+    font-size: 14px;
+  }
+  .bar p {
+    font-size: 11px;
+  }
+  .bar select,
+  footer select {
+    padding: 6px;
+    font-size: 13px;
+  }
+  footer {
+    flex-wrap: wrap;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .progress {
+    order: -1;
+    flex-basis: 100%;
+    max-width: none;
+    margin: 0 9px;
+  }
+  .paging {
+    bottom: 106px;
+  }
+  .control .primary {
+    padding: 10px;
+  }
+  #paper h2 {
+    font-size: 18px;
+  }
+  #desk {
+    padding-top: 6px;
+  }
+  #paper {
+    padding: 1.5%;
+  }
+  #measure {
+    font-size: 12px;
+  }
+  #player {
+    bottom: 158px;
+  }
+}
+@media (max-width: 490px) {
+  footer [data-a='original'] {
+    font-size: 0;
+    gap: 0;
+  }
+  .bar button,
+  footer button {
+    padding: 6px;
+  }
+  .bar,
+  .control,
+  footer {
+    gap: 2px;
+  }
+  .bar {
+    padding: 7px 4px;
+  }
+  .bar select {
+    max-width: 20vw;
+  }
+  .bar .grow {
+    padding: 0 3px;
+  }
+  footer .i {
+    width: 16px;
+  }
+  footer select {
+    max-width: 65px;
+  }
+}
+.art.top {
+  width: 100%;
+  aspect-ratio: auto;
+}
+.art {
+  background-repeat: no-repeat;
+}
+.measure > g:first-child rect {
+  stroke: none;
+}
+.measure .mNum {
+  display: none;
+}
+.reader .paging {
+  position: static;
+  transform: none;
+  align-self: center;
+  margin: 5px 0;
+}
+.reader #desk {
+  padding-bottom: 10px;
+}
+.reader .bar {
+  position: relative;
+}
+.reader #player {
+  bottom: 134px;
+}
+#paper .noteBox {
+  color: var(--red);
+  padding: 12px;
+  background: var(--soft);
+}
+.meta .row {
+  flex-wrap: nowrap;
+}
+#paper .note.sounding,
+#paper .note.sounding * {
+  color: #2787c9 !important;
+  fill: #2787c9 !important;
+  stroke: #2787c9 !important;
+}
+@media (max-width: 500px) {
+  .search input {
+    font-size: 11px;
+  }
+  .reader .bar strong {
+    font-size: 13px;
+  }
+  .reader .bar p {
+    font-size: 10px;
+  }
+  .reader .paging button {
+    padding: 6px 10px;
+  }
+  .reader .paging {
+    margin: 4px auto;
+  }
+  .reader #player {
+    bottom: 127px;
+  }
+}
