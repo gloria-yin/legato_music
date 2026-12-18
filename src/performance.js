@@ -1,3 +1,4 @@
+import { practiceTimer } from './practice.js'
 import { stop, seek } from './playback.js'
 import {
   $,
@@ -34,6 +35,9 @@ function enterStage() {
   el.innerHTML = `<div class="stageHead">
     ${B('leave', 'chevron-left', '退出', '', '退出演奏模式')}
     <div class="grow cut"><strong>${esc(state.current.title)}</strong><small> · ${esc(state.part < 0 ? '演奏模式' : state.current.names[state.part])}</small></div>
+    <div class="practiceTime" title="本曲累计练习时长">
+      <span>累计</span><time id="practiceTime" role="timer" aria-label="本曲累计练习时长"></time>
+    </div>
     <button data-a="locate" id="folio" title="跳转页码"></button>
     <div id="flowControls" class="row">
       <div id="running"></div>
@@ -71,6 +75,7 @@ function enterStage() {
     observer: null,
   }
   const s = state.stage
+  s.stopTimer = practiceTimer(state.current, $('#practiceTime'))
   s.roll.onscroll = () => state.stage === s && stageProgress()
   $('#flowSpeed').oninput = (event) => {
     o.seconds = Number(event.target.value)
@@ -162,6 +167,7 @@ function leaveStage() {
   const s = state.stage,
     where = stageLocation()
   pauseFlow()
+  s.stopTimer()
   window.removeEventListener('resize', s.resize)
   document.removeEventListener('visibilitychange', s.visibility)
   clearTimeout(s.timer)

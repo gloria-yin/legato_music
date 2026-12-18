@@ -38,6 +38,19 @@
   min-height: 32px;
   font-size: 13px;
 }
+.practiceTime {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--mut);
+}
+#practiceTime {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ink);
+}
 .stageProgress {
   height: 2px;
   position: absolute;
@@ -189,7 +202,7 @@
     width: 32px;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 500px) {
   .stageHead:has(#flowControls:not([hidden])) .grow {
     display: none;
   }
@@ -197,7 +210,26 @@
     justify-content: space-between;
   }
   #flowSpeed {
-    width: 22vw;
+    width: clamp(48px, 16vw, 78px);
+  }
+  .practiceTime {
+    font-size: 12px;
+    gap: 3px;
+  }
+  #flowTime {
+    min-width: 0;
+    font-size: 11px;
+  }
+}
+@media (max-width: 390px) {
+  .stageHead {
+    padding-inline: 3px;
+  }
+  .stageHead:has(#flowControls:not([hidden])) .practiceTime span {
+    display: none;
+  }
+  #flowSpeed {
+    width: 48px;
   }
 }
 @media (max-width: 360px) {

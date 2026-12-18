@@ -22,10 +22,14 @@ body {
   accent-color: var(--red);
 }
 body[data-theme='白昼'] {
-  --bg: #f3f5f7;
+  --bg: #f3f8ff;
   --paper: #fff;
-  --card: white;
-  --soft: #e9edf1;
+  --card: #fff;
+  --ink: #162d49;
+  --mut: #536b86;
+  --red: #1864c9;
+  --soft: #e4f0ff;
+  --border: #d1e2f6;
 }
 body[data-theme='松林'] {
   --bg: #edf2eb;
