@@ -25,9 +25,15 @@ function xmlChanges(doc, bars) {
   }
   const changes = new Map()
   for (const part of all('part', doc)) {
-    if (!$('sound[tempo], metronome', part)) continue
+    const marked = new Set(all('sound[tempo], metronome', part).map(el => el.closest('measure')))
+    if (!marked.size) continue
     let divisions = 1
     for (const [index, measure] of all('measure', part).entries()) {
+      if (!marked.has(measure)) {
+        for (const value of measure.getElementsByTagName('divisions'))
+          divisions = Number(value.textContent) || divisions
+        continue
+      }
       let q = 0
       for (const el of measure.children) {
         const tag = el.localName
@@ -74,8 +80,11 @@ export function applyTempo(score, bars, times, changes) {
   const tempos = []
   for (const [ticks, bpm] of byTick)
     if (tempos.at(-1)?.bpm !== bpm) tempos.push({ ticks, bpm })
+  const changed = h.tempos.length !== tempos.length || tempos.some(({ ticks, bpm }, i) =>
+    ticks !== h.tempos[i].ticks || Math.round(60000000 / bpm) !== Math.round(60000000 / h.tempos[i].bpm))
   h.tempos = tempos
   h.update()
   for (const bar of bars) bar.time = h.ticksToSeconds(bar.q * h.ppq)
   for (const stamp of times) stamp.tstamp = 1000 * h.ticksToSeconds(stamp.qstamp * h.ppq)
+  return changed
 }

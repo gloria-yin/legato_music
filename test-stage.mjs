@@ -59,3 +59,46 @@ let midi=read(midiXml(m),-1,data)
 assert.deepEqual(midi.bpm,[90,60,120]);assert.deepEqual(midi.times,[0,8/3,8/3+4])
 assert.deepEqual(new Midi(state.score.toArray()).header.tempos.map(e=>Math.round(e.bpm)),[90,60,120])
 console.log('PASS: tempo changes, second part only, dotted note, default, within-bar, MIDI and export')
+
+const rests=parse(change)
+for(let m of all('measure',all('part',rests)[1]).slice(0,5)){
+ all('note',m).forEach(n=>n.remove())
+ m.append(document.importNode(parse('<note><rest measure="yes"/><duration>8</duration><type>whole</type></note>').documentElement,true))
+}
+const xml=serial(rests),normal=read(xml),compressed=read(xml,1)
+console.log('compressed',compressed.times.slice(0,7),normal.times.slice(0,7))
+assert.deepEqual(compressed.times,normal.times)
+assert.deepEqual(compressed.tracks[0],normal.tracks[1])
+console.log('PASS: multi-rest through tempo change')
+const repeat=parse(change)
+for(const part of all('part',repeat)){
+ let ms=all('measure',part)
+ ms[0].prepend(parse('<barline location="left"><repeat direction="forward"/></barline>').documentElement)
+ ms[3].append(parse('<barline location="right"><repeat direction="backward"/></barline>').documentElement)
+}
+const repeated=read(serial(repeat))
+assert.deepEqual(repeated.times,read(serial(repeat),1).times)
+console.log('repeat',repeated.bpm,repeated.times.length)
+const {start,stop}=await import('./src/playback.js')
+$('main').innerHTML+='<footer><button data-a="play"></button></footer><span id="dynamics"></span>'
+const scheduled=[]
+let frame
+globalThis.requestAnimationFrame=fn=>{frame=fn;return 1}
+globalThis.fetch=async()=>{throw Error('use fallback tone')}
+const audioNode=()=>({gain:{setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){},exponentialRampToValueAtTime(){}},frequency:{},Q:{},connect(x){return x},disconnect(){},start(t){scheduled.push(t)},stop(){}})
+const ctx={sampleRate:44100,createGain:audioNode,createOscillator:audioNode,createBiquadFilter:audioNode,currentTime:0}
+read(mid);read(mid,1);state.ctx=ctx;state.cfg.follow=false
+for(const source of ['score','piano']){
+ for(const rate of [0.5,1,1.5]){
+ state.current.audioSource=source;state.rate=rate;state.position=0;ctx.currentTime=0;scheduled.length=0
+ await start()
+ for(let i=0;i<500 && ctx.currentTime<5/rate;i++){ctx.currentTime+=.04;frame()}
+ console.log(source,rate,scheduled.slice(0,4))
+ assert(scheduled.length>=3)
+ assert(Math.abs((scheduled[2]-scheduled[0])*rate-3)<.001)
+ stop()
+ }}
+state.rate=1;state.position=0;state.metro=true;ctx.currentTime=0;await start()
+assert.deepEqual(state.events.filter(e=>e.beat).slice(0,5).map(e=>e.time),[0,1,2,2.5,3])
+stop()
+console.log('PASS: both sound sources, 0.5x 1x 1.5x and metronome')

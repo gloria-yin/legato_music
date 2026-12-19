@@ -190,10 +190,8 @@ function loadScore(b) {
   if (!state.kit.loadData(state.xml))
     throw Error('无法排版此谱，请检查 MusicXML 内容')
   state.pages = state.kit.getPageCount()
-  state.midi64 = state.kit.renderToMIDI()
-  state.score = new Midi(
-    Uint8Array.from(atob(state.midi64), (c) => c.charCodeAt(0)),
-  )
+  state.midiBytes = Uint8Array.from(atob(state.kit.renderToMIDI()), (c) => c.charCodeAt(0))
+  state.score = new Midi(state.midiBytes)
   let times = state.kit.renderToTimemap({
     includeMeasures: true,
   })
@@ -217,7 +215,7 @@ function loadScore(b) {
   }
   if (state.part < 0)
     state.tempoMap = scoreTempo(state.doc, state.bars, times, state.midiTempo)
-  applyTempo(state.score, state.bars, times, state.tempoMap)
+  state.midiTempoChanged = applyTempo(state.score, state.bars, times, state.tempoMap)
   let parts = all('part', state.doc),
     idx = 0
   state.tracks = parts.map((p, i) => {
