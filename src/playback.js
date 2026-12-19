@@ -94,18 +94,11 @@ async function start() {
       let clicks = []
       for (let i = 0; i < state.bars.length; i++) {
         let b = state.bars[i],
-          end = state.bars[i + 1]?.time ?? state.duration,
-          n = Math.max(
-            1,
-            Math.round(
-              (state.bars[i + 1]?.q ??
-                state.score.header.secondsToTicks(end) / state.score.header.ppq) -
-                b.q,
-            ),
-          )
-        for (let j = 0; j < n; j++)
+          header = state.score.header,
+          end = state.bars[i + 1]?.q ?? header.secondsToTicks(state.duration) / header.ppq
+        for (let j = 0; b.q + j < end - 0.0001; j++)
           clicks.push({
-            time: b.time + (j * (end - b.time)) / n,
+            time: header.ticksToSeconds((b.q + j) * header.ppq),
             beat: j ? 700 : 980,
           })
       }

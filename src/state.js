@@ -33,6 +33,8 @@ const state = {
   score: undefined,
   tracks: [],
   midiTracks: [],
+  midiTempo: null,
+  tempoMap: [],
   events: [],
   bars: [],
   measures: [],

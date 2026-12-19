@@ -18,6 +18,7 @@ import { stop, start, seek } from './playback.js'
 import { save } from './database.js'
 import { subset, safeSVG, alteredIDs, pitchShift, transposeOption } from './notation.js'
 import { measureSpans, expandRests } from './rests.js'
+import { scoreTempo, applyTempo } from './tempo.js'
 import { shapeNotes } from './dynamics.js'
 import { Midi } from '../lib/vendor.js'
 import { timbres } from './demo.js'
@@ -154,9 +155,13 @@ async function openScore(r) {
   if (!state.kit) await loadEngine()
   if (state.current !== r) return
   state.midiTracks = []
+  state.midiTempo = null
   if (r.kind === 'MIDI' && r.source) {
     let midi = new Midi(await r.source.arrayBuffer())
     if (state.current !== r) return
+    state.midiTempo = midi.header.tempos.map(({ ticks, bpm }) => ({
+      q: ticks / midi.header.ppq, bpm,
+    }))
     state.midiTracks = midi.tracks.filter((t) => t.notes.length)
       .map((t) => ({ notes: t.notes, ppq: midi.header.ppq }))
   }
@@ -207,9 +212,12 @@ function loadScore(b) {
     let time = Math.max(state.score.duration, times.at(-1).tstamp / 1000)
     state.bars = expandRests(state.bars, spans, {
       time,
-      q: state.score.header.secondsToTicks(time) / state.score.header.ppq,
+      q: times.at(-1).qstamp,
     })
   }
+  if (state.part < 0)
+    state.tempoMap = scoreTempo(state.doc, state.bars, times, state.midiTempo)
+  applyTempo(state.score, state.bars, times, state.tempoMap)
   let parts = all('part', state.doc),
     idx = 0
   state.tracks = parts.map((p, i) => {

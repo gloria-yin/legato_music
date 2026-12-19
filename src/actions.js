@@ -389,7 +389,7 @@ document.onclick = async (e) => {
       break
     case 'mid':
       download(
-        new Blob([Uint8Array.from(atob(state.midi64), (c) => c.charCodeAt(0))]),
+        new Blob([state.score.toArray()]),
         state.current.title + '.mid',
       )
       break
