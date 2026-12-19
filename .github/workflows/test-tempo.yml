@@ -1,0 +1,19 @@
+name: Check score tempo
+on:
+  push:
+    branches: [score-tempo-check]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts jsdom@26.1.0
+      - run: node test-stage.mjs
