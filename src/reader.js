@@ -195,6 +195,16 @@ function loadScore(b) {
   let times = state.kit.renderToTimemap({
     includeMeasures: true,
   })
+  // Verovio suffixes repeated events with -rend2, -rend3, etc. The
+  // displayed notation and source tempo marks still use the original IDs.
+  const repeated = times.some(t => t.measureOn && /-rend\d+$/.test(t.measureOn))
+  if (repeated) {
+    const original = id => id.replace(/-rend\d+$/, '')
+    for (const t of times) {
+      if (t.measureOn) t.measureOn = original(t.measureOn)
+      if (t.on) t.on = t.on.map(original)
+    }
+  }
   state.playTimes = times.filter((t) => t.on?.length)
   state.bars = times
     .filter((t) => t.measureOn)
@@ -205,7 +215,7 @@ function loadScore(b) {
       q: t.qstamp,
     }))
   if (!state.bars.length) throw Error('未找到可播放的小节')
-  if ($('multiple-rest', state.doc)) {
+  if (repeated || $('multiple-rest', state.doc)) {
     let spans = measureSpans(parse(state.kit.getMEI()))
     let time = Math.max(state.score.duration, times.at(-1).tstamp / 1000)
     state.bars = expandRests(state.bars, spans, {

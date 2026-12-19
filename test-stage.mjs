@@ -79,6 +79,10 @@ for(const part of all('part',repeat)){
 const repeated=read(serial(repeat))
 assert.deepEqual(repeated.times,read(serial(repeat),1).times)
 console.log('repeat',repeated.bpm,repeated.times.length)
+assert.deepEqual(repeated.bpm,[60,90,60,90])
+assert(state.bars.every(b=>b.page>0))
+assert(Math.abs(repeated.times[6]-repeated.times[4]-8)<.0001)
+assert.equal(state.bars[0].id,state.bars[4].id)
 const {start,stop}=await import('./src/playback.js')
 $('main').innerHTML+='<footer><button data-a="play"></button></footer><span id="dynamics"></span>'
 const scheduled=[]
