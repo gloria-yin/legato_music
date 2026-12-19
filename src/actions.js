@@ -387,12 +387,21 @@ document.onclick = async (e) => {
     case 'xml':
       download(new Blob([state.xml]), state.current.title + '.musicxml')
       break
-    case 'mid':
+    case 'mid': {
+      let data = state.midiBytes
+      if (state.midiTempoChanged) {
+        const { Midi } = await import('../lib/vendor.js')
+        const midi = new Midi(data)
+        midi.header.tempos = state.score.header.tempos.map(t => ({ ...t }))
+        midi.header.update()
+        data = midi.toArray()
+      }
       download(
-        new Blob([Uint8Array.from(atob(state.midi64), (c) => c.charCodeAt(0))]),
+        new Blob([data]),
         state.current.title + '.mid',
       )
       break
+    }
   }
 }
 document.onkeydown = (e) => {
